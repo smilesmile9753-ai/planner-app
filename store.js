@@ -1,7 +1,7 @@
 /* حفظ البيانات على الجهاز. كل عنصر له معرّف ووقت تعديل، تجهيزاً للمزامنة لاحقاً */
 (function () {
   const C = window.Core, P = window.Parse, KEY = 'planner.v1';
-  const blank = () => ({ v: 1, tasks: [], habits: [], set: { city: '', method: 'egypt', hijri: 0, week: 0, pos: null } });
+  const blank = () => ({ v: 1, tasks: [], habits: [], goals: [], study: [], lessons: [], focus: [], set: { city: '', method: 'egypt', hijri: 0, week: 0, pos: null } });
   const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
   const str = (s, n) => String(s == null ? '' : s).slice(0, n);
   const PRAY = Object.keys(C.PRAYERS), COL = ['vi', 'pi', 'am', 'bl'], ICONS = ['walk', 'book', 'chat', 'pen', 'cup', 'star'];
@@ -25,6 +25,12 @@
     b.habits = d.habits.filter((h) => h && h.id && isDay(h.from)).map((h) => ({
       id: str(h.id, 40), title: str(h.title, 80), from: h.from, repeat: cleanRepeat(h.repeat) || { type: 'daily' }, color: COL.includes(h.color) ? h.color : 'vi',
       icon: ICONS.includes(h.icon) ? h.icon : 'star', log: map(h.log, (x) => x === 'done' || x === 'rest'), at: +h.at || 0, del: !!h.del }));
+    const list = (k, ok, fn) => { b[k] = (Array.isArray(d[k]) ? d[k] : []).filter((x) => x && x.id && ok(x)).map((x) => Object.assign({ id: str(x.id, 40), at: +x.at || 0, del: !!x.del }, fn(x))); };
+    const num = (n) => (Number.isInteger(n) && n >= 0 && n < 1e6 ? n : 0);
+    list('goals', (g) => g.title, (g) => ({ title: str(g.title, 120), due: isDay(g.due) ? g.due : null, color: COL.includes(g.color) ? g.color : 'vi', icon: ICONS.includes(g.icon) || g.icon === 'goal' ? g.icon : 'goal', steps: (Array.isArray(g.steps) ? g.steps : []).filter((s) => s && s.t).map((s) => ({ t: str(s.t, 200), done: !!s.done })) }));
+    list('study', (s) => s.title, (s) => ({ title: str(s.title, 80), kind: ['subject', 'course', 'book'].includes(s.kind) ? s.kind : 'subject', total: num(s.total), n: num(s.n), color: COL.includes(s.color) ? s.color : 'vi' }));
+    list('lessons', (l) => l.title && isDay(l.date), (l) => ({ title: str(l.title, 200), sid: l.sid ? str(l.sid, 40) : null, date: l.date, rev: { 1: !!(l.rev && l.rev[1]), 3: !!(l.rev && l.rev[3]), 7: !!(l.rev && l.rev[7]) } }));
+    list('focus', (f) => isDay(f.date) && num(f.min) > 0, (f) => ({ date: f.date, min: num(f.min), label: str(f.label, 80) }));
     b.set = { city: C.CITIES[s.city] || s.city === 'here' ? s.city : '', method: C.METHODS[s.method] ? s.method : 'egypt', hijri: [-1, 0, 1].includes(s.hijri) ? s.hijri : 0, week: [0, 1, 6].includes(s.week) ? s.week : 0,
       pos: Array.isArray(s.pos) && s.pos.length === 2 && s.pos.every((x) => typeof x === 'number' && isFinite(x)) ? s.pos : null };
     if (b.set.city === 'here' && !b.set.pos) b.set.city = '';
@@ -44,6 +50,14 @@
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   S.addTask = (t) => { const x = Object.assign({ title: '', time: null, part: null, anchor: null, repeat: null, important: false, done: {}, skip: {} }, t, { id: id(), at: Date.now(), del: false }); S.data.tasks.push(x); return x; };
   S.addHabit = (h) => { const n = S.habits().length, x = Object.assign({ color: COL[n % 4], icon: guess(h.title), log: {} }, h, { id: id(), at: Date.now(), del: false }); S.data.habits.push(x); return x; };
+  // إضافة عامة للأهداف والمذاكرة والتركيز
+  S.put = (k, x) => { const y = Object.assign({}, x, { id: id(), at: Date.now(), del: false }); if (k === 'goals' || k === 'study') y.color = COL[S.all(k).length % 4]; if (k === 'goals') { const g = guess(x.title); y.icon = g === 'star' ? 'goal' : g; } S.data[k].push(y); return y; };
+  S.all = (k) => S.data[k].filter((x) => !x.del);
+  S.get = (k, i) => S.all(k).find((x) => x.id === i);
+  // المراجعات المستحقة: بعد يوم و3 أيام وأسبوع من الدرس، وتبقى حتى تنجز
+  S.reviews = (today) => { const out = []; S.all('lessons').forEach((l) => [1, 3, 7].forEach((n) => { const d = C.add(l.date, n); if (d <= today && !l.rev[n]) out.push({ l, n, d }); })); return out.sort((a, b) => (a.d < b.d ? -1 : 1)); };
+  // أقرب امتحان من المهام نفسها، فلا يُكتب مرتين
+  S.exam = (today) => S.tasks().filter((t) => !t.repeat && t.date >= today && !t.done[t.date] && /(^|\s)(ال)?(امتحان|اختبار)/.test(t.title)).sort((a, b) => (a.date < b.date ? -1 : 1));
   const guess = (t) => (/[أا]?مشي|رياض|ركض|تمر/.test(t) ? 'walk' : /قر[أا]|قراي|كتاب|حفظ|ورد/.test(t) ? 'book' : /[إا]نجليزي|لغة|تعلم/.test(t) ? 'chat' : /كتب|رسم|تصميم/.test(t) ? 'pen' : /شرب|مي|ماء/.test(t) ? 'cup' : 'star');
   S.touch = (x) => { x.at = Date.now(); };
   S.tasks = () => S.data.tasks.filter((t) => !t.del);

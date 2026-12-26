@@ -40,6 +40,8 @@ h1,h2,p{margin:0}
 .tabs{display:flex;padding:4px;border-radius:24px}
 .tabs button{flex:1;height:44px;border-radius:18px;color:var(--sub)}
 .tabs button[aria-current]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 6px 14px -6px rgba(86,60,170,.45)}
+.top{display:flex;align-items:center;gap:4px}.top .tabs{flex:1}
+.gear{color:var(--sub);margin-left:-8px}
 .back{align-self:center;min-height:44px;padding:0 20px;border-radius:22px;background:#fff;color:var(--vi);font-weight:600;font-size:14px}
 .quick{display:flex;align-items:center;gap:10px;padding:4px 16px 4px 5px;border-radius:27px}
 .quick input{flex:1;min-width:0;height:44px;border:0;background:none;font-size:16px;outline:0}
@@ -124,10 +126,37 @@ dialog::backdrop{background:rgba(40,28,90,.35)}
 dialog .col{gap:16px}
 .mpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 
+/* المال والأهداف والمذاكرة */
+.err{color:#B3134F;font-size:14px;font-weight:500}.err:empty{display:none}
+bdi{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.acts{display:flex;align-items:center;gap:4px;flex:none}
+.new{display:flex;align-items:center;gap:6px;color:var(--vi);font-weight:600}
+.li{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;text-align:right}
+.li+.li{border-top:1px solid rgba(142,136,181,.22)}
+.li .v{display:flex;flex-direction:column;align-items:flex-end;font-weight:600;font-size:15px;line-height:1.45;flex:none}
+.plus-v{color:#0B6B47}
+.net{position:relative;border-radius:26px;overflow:hidden;border:1px solid rgba(255,255,255,.9);box-shadow:0 16px 30px -12px rgba(52,40,130,.55);color:#fff;padding:16px 18px;background:linear-gradient(135deg,#4A2BC2 0%,#6B3FD6 48%,#B0357F 100%)}
+.net .big{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:29px;font-weight:700;line-height:1.5}
+.net p{font-size:14px}.net .link{color:#fff;text-decoration:underline;padding:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.two .g{padding:14px;display:flex;flex-direction:column;gap:8px;text-align:right}
+.two .g b{font-size:19px;font-weight:600;line-height:1.5;display:flex;flex-direction:column;align-items:flex-start}
+.track{height:10px;border-radius:5px;background:rgba(142,136,181,.28);overflow:hidden}.track i{display:block;height:100%;border-radius:5px;background:var(--c,var(--vi))}
+.rings{display:flex;align-items:center;gap:18px;padding:16px}.rings svg{flex:none}
+.rings p{display:flex;align-items:center;gap:8px;min-height:30px;font-size:14px}.rings p b{font-weight:600}
+.exam{border-radius:26px;padding:16px 18px;color:#fff;border:1px solid rgba(255,255,255,.9);box-shadow:0 16px 30px -12px rgba(150,30,90,.5);background:linear-gradient(135deg,#C22A6B,#7A3BD6);width:100%;text-align:right;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.exam b{display:block;font-size:22px;font-weight:600;line-height:1.5}.exam .n{text-align:center;font-size:13px;flex:none}.exam .n b{font-size:38px;line-height:1.25}
+.clock{font-size:30px;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums;direction:ltr;text-align:right;display:block}
+.dark{background:var(--ink);color:#fff}
+.lockbox{max-width:360px;width:100%;margin:6vh auto 0;padding:24px 20px;text-align:center}
+.lockbox .t{margin:0 auto}.lockbox .field input{text-align:center;font-size:22px;letter-spacing:.3em}
+dialog .two2{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px;align-items:end}
+@media (max-width:360px){.rings{flex-direction:column;align-items:stretch}.rings svg{margin:auto}.net .big{font-size:25px}}
+
 @media (min-width:1000px){
  .shell{max-width:1240px;padding:24px;display:grid;grid-template-columns:200px minmax(0,1fr) 380px;gap:20px;align-items:start}
  .shell.solo{grid-template-columns:200px minmax(0,620px)}
- .bar{display:none}
+ .bar,.gear{display:none}
  .side{display:flex;flex-direction:column;gap:6px;padding:18px 12px;position:sticky;top:24px;min-height:calc(100dvh - 48px)}
  .side button{min-height:50px;border-radius:18px;padding:0 14px;display:flex;align-items:center;gap:12px;font-size:16px;color:var(--sub)}
  .side button[aria-current]{background:#fff;color:var(--vi);font-weight:600;box-shadow:0 8px 16px -8px rgba(86,60,170,.5)}
@@ -138,3 +167,5 @@ dialog .col{gap:16px}
  dialog{margin:auto;border-radius:30px}
 }
 @media (prefers-reduced-motion:no-preference){dialog[open]{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
+.inp{flex:1;min-width:0;min-height:44px;border:0;border-radius:16px;background:rgba(255,255,255,.8);padding:0 14px;font-size:16px}
+.field .area{min-height:130px;margin:0;border-radius:16px;background:#F1ECFD;padding:10px 14px;line-height:1.7;color:var(--ink);resize:vertical}

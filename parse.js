@@ -45,17 +45,45 @@
       return left.map((t) => t.o).join(' ').replace(/[،,.]+$/, '');
     };
 
-    // المصاريف والدخل: تُعرف الآن، وتُحفظ مع قسم المال
-    for (let i = 0; i < T.length; i++) {
+    // المال: المبلغ أولاً، ثم التاريخ والتكرار مع باقي الجملة
+    let money = null;
+    const verb = T.length ? T[0].n : '', fxVerb = /^(حولت|بعت)$/.test(verb), spent = /^(صرفت|دفعت)$/.test(verb);
+    for (let i = 0; i < T.length && !money; i++) {
       const m = n(i).match(/^(?:ب)?([₪$])?(\d+(?:\.\d+)?)([₪$])?$/);
       if (!m) continue;
-      const cur = CUR[m[1] || m[3]] || CUR[n(i + 1)];
-      if (!cur) continue;
-      use(i); if (!(m[1] || m[3])) use(i + 1);
+      const near = CUR[m[1] || m[3]] || CUR[n(i + 1)], cur = near || (spent && !T.some((t) => CUR[t.n]) ? 'ILS' : null);
+      if (!cur || !+m[2]) continue;
+      use(i); if (near && !(m[1] || m[3])) use(i + 1);
       if (n(i - 1) === 'ب') use(i - 1);
-      return { kind: 'money', title: title(), amount: +m[2], cur, income: T.some((t) => /^(ال)?راتب$|^وصلني$|^قبضت$|^دخل$/.test(t.n)) };
+      money = { kind: 'money', mk: 'expense', title: '', amount: +m[2], cur, place: null, to: null, rate: null, date: null, day: null, income: T.some((t) => /^(ال)?راتب$|^وصل(ني|تني)$|^قبضت$|^دخل$|^اجاني$/.test(t.n)) };
+      if (money.income) money.mk = 'income';
+    }
+    if (money) {
+      for (let i = 0; i < T.length; i++) {
+        const rt = n(i + 1).match(/^\d+(?:\.\d+)?$/);
+        if (/^(على|علي|بسعر)$/.test(n(i)) && rt && +rt[0] > 0 && (fxVerb || spent)) { money.rate = +rt[0]; use(i, i + 1); }
+        const jw = n(i).match(/^(ل|ب)?(ال)?جوال$/) && n(i + 1) === 'باي', bk = /^(ل|ب|لل|بال)?(ال)?بنك$/.test(n(i));
+        if (!jw && !bk) continue;
+        const p = jw ? 'jawwal' : 'bank', to = /^ل/.test(n(i)) || /^(ل|على|علي)$/.test(n(i - 1));
+        if (/^(من|على|علي|ل|في|ب)$/.test(n(i - 1))) use(i - 1);
+        use(i); if (jw) use(i + 1);
+        if (to && !money.income) money.to = p; else money.place = p;
+      }
+      if (verb === 'حولت' && money.cur === 'ILS' && (money.to || money.place)) {
+        money.mk = 'move'; const other = { bank: 'jawwal', jawwal: 'bank' };
+        money.to = money.to || other[money.place]; money.place = other[money.to];
+      } else {
+        if (money.cur === 'USD' && (fxVerb || (spent && money.rate))) money.mk = 'fx';
+        else if (verb === 'صرفت' && money.cur === 'USD' && !T.some((t, i) => i && !t.used && t.n)) money.mk = 'ask';
+        if (money.mk !== 'fx' && money.mk !== 'ask' && money.to) { money.place = money.to; money.to = null; }
+      }
+      if (spent || fxVerb || /^(بدفع|ادفع)$/.test(verb)) use(0);
+      if (spent) { const i = T.findIndex((t) => !t.used); if (/^(على|علي)$/.test(n(i))) use(i); }
     }
 
+    // درس منجز: «خلصت درس التكامل»
+    const lesson = !money && ((/^(خلصت|انهيت)$/.test(verb) && T.some((t) => /^(ال)?درس$/.test(t.n))) || (verb === 'درست' && T.length > 1));
+    if (lesson) use(0);
     const r = { kind: 'task', title: '', date: null, time: null, part: null, anchor: null, repeat: null, ask: null, important: false };
 
     // التكرار
@@ -128,6 +156,17 @@
         if (next) setDate(C.add(today, gap), i, i + 1); else setDate(C.add(today, gap), i);
       }
     }
+
+    if (money) {
+      money.date = r.date || base; money.title = title();
+      if (money.mk === 'expense' && r.repeat && r.repeat.type === 'monthly') {
+        money.mk = 'sub'; money.day = r.repeat.day; let d = money.date;
+        while (!hits(r.repeat, d)) d = C.add(d, 1);
+        money.date = d;
+      }
+      return money;
+    }
+    if (lesson) return { kind: 'lesson', title: title(), date: r.date && r.date < today ? r.date : base < today ? base : today };
 
     // قبل وبعد الصلاة
     for (let i = 0; i < T.length; i++) {
