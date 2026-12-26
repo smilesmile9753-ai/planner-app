@@ -44,17 +44,11 @@
     let best = null;
     for (let i = 0; i < 14 && !best; i++) {
       const iso = C.add(U.now, i);
-      best = S.on(iso).filter((t) => !t.done[iso] && (i ? t.important || t.time : S.minute(t, iso) < 9999 && S.minute(t, iso) >= nowMin())).map((t) => ({ t, iso }))[0];
+      best = S.on(iso).filter((t) => !t.done[iso] && (i ? t.important || t.time : S.minute(t) < 9999 && S.minute(t) >= nowMin())).map((t) => ({ t, iso }))[0];
     }
     if (!best) return '';
     const g = C.diff(U.now, best.iso), w = S.when(best.t);
     return btn('edit', `${SCENE}<span class="in"><span>الجاي، ${g === 0 ? 'اليوم' : g === 1 ? 'بكرا' : dayTitle(best.iso)}${w ? '، ' + w : ''}</span><b>${esc(best.t.title)}</b></span>`, 'hero', `data-id="${esc(best.t.id)}" data-d="${best.iso}"`);
-  };
-  const prayers = (iso) => {
-    const p = S.prayers(iso);
-    if (!p) return `<section class="g row" style="padding:6px 16px"><span class="s">مواقيت الصلاة بتحتاج مدينتك</span>${btn('go', 'اختاري المدينة', 'link', 'data-v="settings"')}</section>`;
-    const nx = iso === U.now ? Object.keys(p).find((k) => p[k] !== null && p[k] > nowMin()) : null;
-    return `<section class="g pray" aria-label="مواقيت الصلاة">${Object.keys(C.PRAYERS).map((k) => `<div class="${k === nx ? 'on' : ''}">${C.PRAYERS[k]}<br>${p[k] === null ? '—' : C.clock(p[k], true)}</div>`).join('')}</section>`;
   };
   const late = () => {
     const L = S.late(U.now);
@@ -69,7 +63,7 @@
     }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}${iso === U.now ? App.focusTile() : ''}</div></section>`;
   };
   const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="شو بدك تضيفي؟" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
-  const dayBlocks = (iso, title) => `${quick()}${iso === U.now ? hero() + late() : ''}${prayers(iso)}${taskBox(iso, title)}${habits(iso)}`;
+  const dayBlocks = (iso, title) => `${quick()}${iso === U.now ? hero() + late() : ''}${taskBox(iso, title)}${habits(iso)}`;
 
   /* العروض */
   const V = {};
@@ -152,14 +146,11 @@
   V.add = () => `${plain('إضافة')}<section class="g" style="padding:14px 16px"><label for="txt" class="s">اكتبي متل ما بتحكي، كل شي بسطر</label><textarea id="txt" rows="3" placeholder="تسليم التصميم بكرا الساعة 5">${esc(U.text)}</textarea></section><div class="col" id="review">${review()}</div>`;
   V.settings = () => {
     const s = S.data.set, opt = (v, t, c) => `<option value="${esc(v)}" ${v === c ? 'selected' : ''}>${esc(t)}</option>`;
-    return `${plain('الإعدادات')}<section class="g box"><h2 class="h">التاريخ والصلاة</h2>
-<label class="row set"><span>مدينتك للصلاة</span><select data-s="city">${opt('', 'اختاري', s.city)}${Object.keys(C.CITIES).map((c) => opt(c, c, s.city)).join('')}${opt('here', 'موقعي الحالي', s.city)}</select></label>
-<label class="row set"><span>طريقة الحساب</span><select data-s="method">${Object.keys(C.METHODS).map((k) => opt(k, C.METHODS[k].t, s.method)).join('')}</select></label>
-<p class="s" style="padding:2px 0 8px">المواقيت محسوبة فلكياً، وممكن تختلف دقايق عن أذان مدينتك.</p>
+    return `${plain('الإعدادات')}<section class="g box"><h2 class="h">التاريخ</h2>
 <label class="row set"><span>أول يوم بالأسبوع</span><select data-s="week">${opt('0', 'الأحد', String(s.week))}${opt('1', 'الاثنين', String(s.week))}${opt('6', 'السبت', String(s.week))}</select></label>
 <div class="row set"><span>تعديل الهجري</span><span class="row" style="gap:4px">${btn('hijri', '−', 'r pill', 'data-n="-1" aria-label="يوم أقل" style="padding:0;font-size:20px"')}<span style="min-width:78px;text-align:center;font-size:14px">${s.hijri === 0 ? 'بدون تعديل' : s.hijri > 0 ? 'يوم زيادة' : 'يوم ناقص'}</span>${btn('hijri', I('plus', 16, 2.2), 'r pill', 'data-n="1" aria-label="يوم أكثر" style="padding:0"')}</span></div></section>
-<section class="g box"><h2 class="h">نسخة احتياطية</h2><p class="s">بياناتك محفوظة على هذا الجهاز فقط. احفظي نسخة كل فترة.${noMoney ? '' : ' المال إله نسخة لحاله من إعدادات المال.'}</p><div class="chips" style="padding:10px 0">${btn('export', 'حفظ نسخة', 'pill')}${btn('import', 'استرجاع نسخة', 'pill')}</div><input id="file" type="file" accept=".json,application/json" hidden></section>
-<section class="g box" style="padding-bottom:14px"><h2 class="h">المزامنة والتنبيهات</h2><p class="s">لسا مش شغّالة. بتشتغل بعد ما نربط التطبيق بالإنترنت.</p></section>`;
+<section class="g box"><h2 class="h">نسخة احتياطية</h2><p class="s">احفظي نسخة كل فترة، حتى لو المزامنة شغّالة.${noMoney ? '' : ' المال إله نسخة لحاله من إعدادات المال.'}</p><div class="chips" style="padding:10px 0">${btn('export', 'حفظ نسخة', 'pill')}${btn('import', 'استرجاع نسخة', 'pill')}</div><input id="file" type="file" accept=".json,application/json" hidden></section>
+${window.Sync.box()}`;
   };
   const NAV = [['cal', 'التقويم', 'cal'], ['goals', 'الأهداف', 'goal'], ['money', 'المال', 'wallet'], ['focus', 'التركيز', 'clock']].filter((x) => !(noMoney && x[0] === 'money'));
   const isCal = () => ['day', 'week', 'month', 'year'].includes(U.view);
@@ -331,11 +322,6 @@ saveall: () => {
   });
   app.addEventListener('change', (e) => {
     const k = e.target.dataset.s, s = S.data.set;
-    if (k === 'city' && e.target.value === 'here') {
-      if (!navigator.geolocation) { say('الموقع مش متاح على هذا الجهاز'); return render(); }
-      navigator.geolocation.getCurrentPosition((p) => { s.pos = [+p.coords.latitude.toFixed(2), +p.coords.longitude.toFixed(2)]; s.city = 'here'; commit('انحفظ موقعك على هذا الجهاز'); }, () => { say('ما قدرت أوصل لموقعك. اختاري مدينة من القائمة'); render(); }, { timeout: 15000 });
-      return;
-    }
     if (k) { s[k] = k === 'week' ? +e.target.value : e.target.value; return commit(); }
     if (e.target.id === 'file' && e.target.files[0]) {
       const r = new FileReader(), snap = S.snapshot();
@@ -357,9 +343,9 @@ saveall: () => {
   setInterval(tick, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   matchMedia('(min-width:1000px)').addEventListener('change', render);
-  const App = window.App = { C, S, M, U, V, A, F, I, btn, esc, gear, plain, open, top, sheet, say, commit, render, go, dayTitle, when, noMoney };
+  const App = window.App = { C, S, M, U, V, A, F, I, btn, esc, gear, plain, open, top, sheet, say, commit, render, go, dayTitle, when, noMoney, quiet: () => { clearTimeout(tt); toast.innerHTML = ''; } };
   App.start = () => {
-  S.load(); M.load(); render();
+  S.load(); M.load(); window.Sync.start(); render();
   if (S.broken || M.broken) say('في بيانات تالفة على الجهاز. حفظت نسخة منها وبدأت من جديد');
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

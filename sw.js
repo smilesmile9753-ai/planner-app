@@ -1,6 +1,6 @@
 /* يجعل التطبيق يفتح بدون إنترنت. الشبكة أولاً حتى تصل التحديثات */
-const NAME = 'planner-3';
-const FILES = ['./', 'index.html', 'styles.css', 'core.js', 'parse.js', 'store.js', 'money.js', 'app.js', 'sections.js', 'wallet.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png'];
+const NAME = 'planner-4';
+const FILES = ['./', 'index.html', 'styles.css', 'core.js', 'parse.js', 'store.js', 'money.js', 'app.js', 'sections.js', 'sync.js', 'wallet.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('planner-') && x !== NAME).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
