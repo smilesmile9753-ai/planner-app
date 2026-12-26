@@ -1,0 +1,327 @@
+/* الشاشات والتفاعل */
+(function () {
+  const C = window.Core, P = window.Parse, S = window.Store;
+  const app = document.getElementById('app'), sheet = document.getElementById('sheet'), toast = document.getElementById('toast');
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const PATH = {
+    cal: 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8', goal: 'M6 21V4M6 5h12l-3 4 3 4H6', wallet: 'M4 7h16v12H4zM4 7l11-3v3M20 11h-5v4h5',
+    book: 'M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13', plus: 'M12 5v14M5 12h14', next: 'M15 5l-7 7 7 7', prev: 'M9 5l7 7-7 7', tick: 'M5 12.5l4.5 4.5L19 7.5',
+    walk: 'M13 4.5a1 1 0 1 0 .01 0M9 21l2.5-6 3 2.5V21M7 12l2-3.5 4-.5 1.5 3 3 1.5M12.5 8l-1.5 7', chat: 'M4 5h16v11H11l-4 4v-4H4zM8 9.5h8M8 12.5h5', pen: 'M5 19l1-4L16 5l3 3L9 18z',
+    cup: 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.500a2.250 2.250 0 0 1 0 4.500H16', star: 'M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z',
+    gear: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3M15 5v4M9 10v4M15 15v4', repeat: 'M5 11V9a3 3 0 0 1 3-3h10M15 3l3 3-3 3M19 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3'
+  };
+  const I = (n, s, w) => `<svg width="${s || 22}" height="${s || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.7}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PATH[n]}"></path></svg>`;
+  const SCENE = `<svg class="sc" viewBox="0 0 354 138" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8E7BEA"/><stop offset=".5" stop-color="#E9A3D6"/><stop offset="1" stop-color="#FFC9B5"/></linearGradient><linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9A6EE"/><stop offset="1" stop-color="#6C62BE"/></linearGradient><linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C4596"/><stop offset="1" stop-color="#211C52"/></linearGradient><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#1A1545" stop-opacity="0"/><stop offset="1" stop-color="#1A1545" stop-opacity=".85"/></linearGradient></defs><rect width="354" height="138" fill="url(#sky)"/><circle cx="262" cy="42" r="15" fill="#FFF1DC"/><path d="M0 92 38 66 66 78 118 24 150 58 172 46 226 90 270 68 354 100V138H0z" fill="url(#m1)"/><path d="M118 24 136 43 126 50 117 43 106 52 98 45z" fill="#F4EFFF"/><path d="M0 112 52 88 96 104 150 80 204 106 262 88 310 104 354 90V138H0z" fill="url(#m2)"/><rect width="354" height="138" fill="url(#sh)"/></svg>`;
+
+  const U = { view: 'day', sel: C.today(), now: C.today(), draft: '', text: '', pick: {}, chart: null, back: 'day' };
+  const wide = () => matchMedia('(min-width:1000px)').matches;
+  const color = (t) => (t.important ? 'var(--pk)' : t.time || t.anchor ? 'var(--bl)' : 'var(--vi)');
+  const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+  const dayTitle = (iso) => { const p = C.parts(iso); return C.DAYS[C.dow(iso)] + ' ' + p.d + ' ' + C.MONTHS[p.m - 1]; };
+  const hij = (iso) => C.hijri(iso, S.data.set.hijri);
+  const btn = (act, inner, cls, extra) => `<button type="button" data-a="${act}" class="${cls || ''}" ${extra || ''}>${inner}</button>`;
+
+  /* أجزاء مشتركة */
+  const head = (title, sub, u) => `<header class="head">${btn('jump', `<h1>${title}</h1><span class="s">${sub}</span>`, 'ttl', 'aria-haspopup="dialog"')}<div class="arrows">${btn('step', I('prev', 18, 2), 'g r', `data-n="-1" aria-label="${u} السابق"`)}${btn('step', I('next', 18, 2), 'g r', `data-n="1" aria-label="${u} التالي"`)}</div></header>`;
+  const tabs = () => `<nav class="g tabs" aria-label="عرض التقويم">${[['day', 'اليوم'], ['week', 'الأسبوع'], ['month', 'الشهر'], ['year', 'السنة']].filter((x) => !(wide() && x[0] === 'day')).map(([v, t]) => btn('go', t, '', `data-v="${v}" ${cal() === v ? 'aria-current="page"' : ''}`)).join('')}</nav>`;
+  const cal = () => (wide() && U.view === 'day' ? 'month' : U.view);
+  const backToday = () => (U.sel === U.now ? '' : btn('today', 'رجوع لليوم', 'back'));
+
+  const taskRow = (t, iso) => {
+    const d = !!t.done[iso];
+    return `<div class="task${d ? ' done' : ''}" style="--c:${color(t)}">${btn('done', `<span>${I('tick', 15, 3)}</span>`, 'chk', `data-id="${esc(t.id)}" data-d="${iso}" aria-pressed="${d}" aria-label="تم: ${esc(t.title)}"`)}${btn('edit', `<span class="grow">${esc(t.title)}</span>${t.repeat ? `<span class="s" style="display:flex" title="تتكرر">${I('repeat', 16)}</span>` : ''}<span class="s">${S.when(t)}</span>`, 'open', `data-id="${esc(t.id)}" data-d="${iso}"`)}</div>`;
+  };
+  const taskBox = (iso, title) => {
+    const L = S.on(iso), n = L.filter((t) => t.done[iso]).length;
+    return `<section class="g box"><div class="row"><h2 class="h">${title}</h2>${L.length ? `<span class="s">${n} من ${L.length}</span>` : ''}</div>${L.map((t) => taskRow(t, iso)).join('') || '<p class="s" style="padding:8px 0 10px">ما في مهام بهاليوم</p>'}</section>`;
+  };
+  const hero = () => {
+    let best = null;
+    for (let i = 0; i < 14 && !best; i++) {
+      const iso = C.add(U.now, i);
+      best = S.on(iso).filter((t) => !t.done[iso] && (i ? t.important || t.time : S.minute(t, iso) < 9999 && S.minute(t, iso) >= nowMin())).map((t) => ({ t, iso }))[0];
+    }
+    if (!best) return '';
+    const g = C.diff(U.now, best.iso), w = S.when(best.t);
+    return btn('edit', `${SCENE}<span class="in"><span>الجاي، ${g === 0 ? 'اليوم' : g === 1 ? 'بكرا' : dayTitle(best.iso)}${w ? '، ' + w : ''}</span><b>${esc(best.t.title)}</b></span>`, 'hero', `data-id="${esc(best.t.id)}" data-d="${best.iso}"`);
+  };
+  const prayers = (iso) => {
+    const p = S.prayers(iso);
+    if (!p) return `<section class="g row" style="padding:6px 16px"><span class="s">مواقيت الصلاة بتحتاج مدينتك</span>${btn('go', 'اختاري المدينة', 'link', 'data-v="settings"')}</section>`;
+    const nx = iso === U.now ? Object.keys(p).find((k) => p[k] !== null && p[k] > nowMin()) : null;
+    return `<section class="g pray" aria-label="مواقيت الصلاة">${Object.keys(C.PRAYERS).map((k) => `<div class="${k === nx ? 'on' : ''}">${C.PRAYERS[k]}<br>${p[k] === null ? '—' : C.clock(p[k], true)}</div>`).join('')}</section>`;
+  };
+  const late = () => {
+    const L = S.late(U.now);
+    if (!L.length) return '';
+    return `<section class="g box"><div class="row"><h2 class="h">باقي من قبل</h2>${L.length > 1 ? btn('moveall', 'انقلي الكل لليوم', 'link') : ''}</div>${L.map((t) => `<div class="task">${btn('edit', `<span class="grow">${esc(t.title)}</span>`, 'open', `data-id="${esc(t.id)}" data-d="${t.date}"`)}${btn('move', 'لليوم', 'pill', `data-id="${esc(t.id)}" aria-label="انقلي ${esc(t.title)} لليوم"`)}</div>`).join('')}</section>`;
+  };
+  const habits = (iso) => {
+    const L = S.habitsOn(iso), future = iso > U.now;
+    return `<section class="col" style="gap:8px"><div class="row" style="padding:0 4px"><h2 class="h">عاداتي</h2>${S.habits().length ? btn('habits', 'تعديل', 'link') : ''}</div><div class="habits">${L.map((h) => {
+      const v = h.log[iso], k = S.streak(h, U.now);
+      return btn('habit', `<span class="g"><span class="t ${h.color}">${I(h.icon, 24)}</span>${v ? `<span class="ok">${v === 'done' ? I('tick', 13, 3) : 'ز'}</span>`.replace('>ز<', ' style="font-size:16px;line-height:1">–<') : ''}</span><span>${esc(h.title)}</span>${v === 'rest' ? '<small>راحة</small>' : k > 1 ? `<small>${k} متتالية</small>` : ''}`, 'habit' + (v === 'rest' ? ' rest' : ''), `data-id="${esc(h.id)}" data-d="${iso}" aria-pressed="${v === 'done'}" ${future ? 'disabled' : ''}`);
+    }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}</div></section>`;
+  };
+  const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="اجتماع بكرا الساعة 5 العصر" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
+  const dayBlocks = (iso, title) => `${quick()}${iso === U.now ? hero() + late() : ''}${prayers(iso)}${taskBox(iso, title)}${habits(iso)}`;
+
+  /* العروض */
+  const V = {};
+  V.day = () => { const p = C.parts(U.sel), h = hij(U.sel); return `${head(dayTitle(U.sel), `${p.y}، الموافق ${h.d} ${h.name} ${h.y}`, 'اليوم')}${tabs()}${backToday()}${dayBlocks(U.sel, 'المهام')}${btn('go', `<span style="display:flex;color:var(--vi)">${I('gear', 20)}</span><span class="grow" style="text-align:right">الإعدادات</span>${I('next', 16, 2)}`, 'g row', 'data-v="settings" style="padding:0 16px;min-height:48px;border-radius:24px;font-size:14px;width:100%"')}`; };
+  V.week = () => {
+    const a = C.weekStart(U.sel, S.data.set.week), b = C.add(a, 6), pa = C.parts(a), pb = C.parts(b), ha = hij(a), hb = hij(b);
+    const t = pa.m === pb.m ? `${pa.d} – ${pb.d} ${C.MONTHS[pb.m - 1]}` : `${pa.d} ${C.MONTHS[pa.m - 1]} – ${pb.d} ${C.MONTHS[pb.m - 1]}`;
+    return `${head(t, `${pa.y === pb.y ? pb.y : pa.y + ' – ' + pb.y}، ${ha.d}${ha.m === hb.m ? '' : ' ' + ha.name} – ${hb.d} ${hb.name} ${hb.y}`, 'الأسبوع')}${tabs()}${backToday()}<section class="col" style="gap:10px" aria-label="أيام الأسبوع">${Array.from({ length: 7 }, (_, i) => {
+      const iso = C.add(a, i), L = S.on(iso);
+      return btn('open', `<span class="num">${C.DAYS[C.dow(iso)].slice(2)}<b>${C.parts(iso).d}</b></span><span class="grow">${L.map((x) => `<span class="it"><i class="dot" style="--c:${color(x)};${x.done[iso] ? 'opacity:.4' : ''}"></i><span class="grow"${x.done[iso] ? ' style="color:#5D5880"' : ''}>${esc(x.title)}</span><span class="s">${S.when(x)}</span></span>`).join('') || '<span class="s">يوم فاضي</span>'}</span>`, 'g wk' + (iso === U.sel ? ' sel' : ''), `data-d="${iso}"`);
+    }).join('')}</section>`;
+  };
+  V.month = () => {
+    const { y, m } = C.parts(U.sel), n = C.daysIn(y, m), first = C.make(y, m, 1), W = S.data.set.week, lead = (C.dow(first) - W + 7) % 7;
+    const ha = hij(first), hb = hij(C.make(y, m, n)), hs = ha.m === hb.m ? `${ha.name} ${ha.y}` : ha.y === hb.y ? `${ha.name} – ${hb.name} ${hb.y}` : `${ha.name} ${ha.y} – ${hb.name} ${hb.y}`;
+    return `${head(`${C.MONTHS[m - 1]} ${y}`, hs, 'الشهر')}${tabs()}${backToday()}<section class="g month" aria-label="أيام الشهر"><div class="wd" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<span>${C.DAYS[(i + W) % 7].slice(2)}</span>`).join('')}</div><div class="days">${lead ? `<span style="grid-column:span ${lead}"></span>` : ''}${Array.from({ length: n }, (_, i) => {
+      const iso = C.make(y, m, i + 1), L = S.on(iso);
+      return btn('sel', `<b>${i + 1}</b><small>${hij(iso).d}</small><span class="dots">${L.slice(0, 3).map((t) => `<i class="dot" style="--c:${color(t)}"></i>`).join('')}</span>`, 'day' + (iso === U.now ? ' now' : ''), `data-d="${iso}" aria-pressed="${iso === U.sel}" aria-label="${dayTitle(iso)}، ${L.length} مهام"`);
+    }).join('')}</div></section>${wide() ? '' : `${taskBox(U.sel, dayTitle(U.sel))}${btn('open', 'فتح اليوم كامل', 'back', `data-d="${U.sel}"`)}`}`;
+  };
+  V.year = () => {
+    const y = C.parts(U.sel).y, W = S.data.set.week, avg = [], ha = hij(C.make(y, 1, 1)), hb = hij(C.make(y, 12, 31));
+    const minis = C.MONTHS.map((name, i) => {
+      const m = i + 1, lead = (C.dow(C.make(y, m, 1)) - W + 7) % 7; let sum = 0, k = 0, cells = '<i></i>'.repeat(lead);
+      for (let d = 1; d <= C.daysIn(y, m); d++) {
+        const iso = C.make(y, m, d), v = iso <= U.now ? S.score(iso) : null;
+        if (v !== null) { sum += v; k++; }
+        cells += `<i class="${v === null ? 'l' : 'l' + Math.round(v * 4)}${iso === U.now ? ' td' : ''}"></i>`;
+      }
+      avg.push(k ? Math.round(sum / k * 100) : null);
+      return btn('openmonth', `${name}<span class="c" aria-hidden="true">${cells}</span>`, 'mini', `data-m="${m}" aria-label="فتح ${name}${avg[i] === null ? '' : '، الإنجاز ' + avg[i] + '%'}"`);
+    }).join('');
+    const have = avg.map((v, i) => i).filter((i) => avg[i] !== null), s = have.includes(U.chart) ? U.chart : have[have.length - 1];
+    const X = (i) => 320 - (i + 0.5) * 320 / 12, Y = (v) => 112 - v * 0.98;
+    let line = '', prev = null;
+    have.forEach((i) => { const x = X(i), v = Y(avg[i]); if (prev === null || prev !== i - 1) line += ` M${x} ${v}`; else { const a = X(prev), c = (a + x) / 2; line += ` C${c} ${Y(avg[prev])} ${c} ${v} ${x} ${v}`; } prev = i; });
+    const chart = have.length ? `<svg viewBox="0 0 320 124" style="display:block;width:100%" role="img" aria-label="متوسط الإنجاز لكل شهر"><defs><linearGradient id="ln" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="320" y2="0"><stop offset="0" stop-color="#EE4E93"/><stop offset=".5" stop-color="#7A4DF2"/><stop offset="1" stop-color="#2F80F0"/></linearGradient></defs><path d="M0 112H320" stroke="#8E88B5" stroke-opacity=".4"/><path d="${line}" fill="none" stroke="url(#ln)" stroke-width="3" stroke-linecap="round"/>${have.map((i) => `<circle cx="${X(i)}" cy="${Y(avg[i])}" r="${i === s ? 6 : 3}" fill="#5A34E0" ${i === s ? 'stroke="#fff" stroke-width="3"' : ''}/>`).join('')}</svg><div class="ax">${avg.map((v, i) => btn('chart', `<span>${i + 1}</span>`, '', `data-m="${i}" aria-pressed="${i === s}" ${v === null ? 'disabled style="opacity:.55"' : ''} aria-label="${C.MONTHS[i]}${v === null ? '، لا بيانات' : ' ' + v + '%'}"`)).join('')}</div>` : '<p class="s" style="padding:8px 0 10px">بيبين المنحنى بعد ما تبدئي تنجزي مهامك وعاداتك</p>';
+    return `${head(y, `${ha.name} ${ha.y} – ${hb.name} ${hb.y}`, 'السنة')}${tabs()}${backToday()}<section class="g box"><div class="row"><h2 class="h">متوسط الإنجاز</h2>${have.length ? `<span class="s">${C.MONTHS[s]} ${avg[s]}%</span>` : ''}</div>${chart}</section><section class="g box" style="padding-bottom:16px"><div class="row"><h2 class="h">أيام السنة</h2><span class="s leg">أقل<i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>أكثر</span></div><div class="year">${minis}</div></section>`;
+  };
+
+  /* الإضافة */
+  const repText = (r) => (r.type === 'daily' ? 'كل يوم' : r.type === 'weekly' ? 'كل ' + r.days.map((d) => C.DAYS[d].slice(2)).join(' و') : 'كل شهر يوم ' + r.day);
+  const items = () => P.parse(U.text, { today: U.now, base: U.sel }).map((x, i) => {
+    const k = U.pick[i] || {};
+    if (x.ask && k.pm !== undefined) { x.time = P.resolve(x.ask, k.pm); x.asked = x.ask; x.ask = null; }
+    if (x.repeat && k.kind) x.kind = k.kind;
+    return x;
+  });
+  const meta = (x) => (x.kind === 'habit' ? repText(x.repeat) : [x.repeat ? repText(x.repeat) + '، من ' + dayTitle(x.date) : x.date === U.now ? 'اليوم' : dayTitle(x.date) + (C.parts(x.date).y === C.parts(U.now).y ? '' : ' ' + C.parts(x.date).y), S.when(x)].filter(Boolean).join('، '));
+  const review = () => {
+    const L = items();
+    if (!L.length) return '<p class="s" style="padding:0 6px">جرّبي: «بدي أمشي نص ساعة كل يوم» أو «امتحان 15 كانون الثاني»</p>';
+    const real = L.filter((x) => x.kind !== 'money'), ask = real.some((x) => x.ask), empty = real.some((x) => !x.title);
+    return `<h2 class="h" style="padding:0 4px">هيك فهمت عليكِ</h2>${L.map((x, i) => {
+      const mon = x.kind === 'money', a = x.ask || x.asked, k = U.pick[i] || {};
+      return `<div class="g pc"><div class="row"><span class="t ${mon ? 'am' : x.kind === 'habit' ? 'vi' : 'bl'}">${I(mon ? 'wallet' : x.kind === 'habit' ? 'star' : 'cal')}</span><span class="grow"><b style="font-weight:600;font-size:16px">${esc(x.title || 'بدون اسم')}</b><br><span class="s">${mon ? `${x.income ? 'دخل' : 'مصروف'} <bdi>${x.cur === 'USD' ? '$' : '₪'}${x.amount}</bdi>، ما رح ينحفظ لسا. قسم المال بالمرحلة الجاية` : esc(meta(x))}</span></span>${x.repeat && !mon ? '' : `<span class="s">${mon ? 'مال' : 'مهمة'}</span>`}</div>${x.repeat ? `<div class="chips">${btn('kind', 'عادة', 'pill', `data-i="${i}" data-k="habit" aria-pressed="${x.kind === 'habit'}"`)}${btn('kind', 'مهمة متكررة', 'pill', `data-i="${i}" data-k="task" aria-pressed="${x.kind === 'task'}"`)}</div>` : ''}${a && x.kind === 'task' ? `<div class="row"><span style="font-size:14px;font-weight:500">الساعة ${a.h}${a.mi ? ':' + C.pad(a.mi) : ''} إيمتى؟</span><span class="chips">${btn('ampm', a.h === 12 ? 'نص الليل' : 'الصبح', 'pill', `data-i="${i}" data-pm="0" aria-pressed="${k.pm === false}"`)}${btn('ampm', a.h === 12 ? 'الضهر' : a.h < 6 ? 'بعد الضهر' : 'المسا', 'pill', `data-i="${i}" data-pm="1" aria-pressed="${k.pm === true}"`)}</span></div>` : ''}</div>`;
+    }).join('')}${real.length ? btn('saveall', L.some((x) => x.ask && x.kind === 'task') ? 'اختاري الوقت أولاً' : empty ? 'اكتبي اسم المهمة' : real.length === 1 ? 'حفظ' : `حفظ الكل (${real.length})`, 'cta', (ask && L.some((x) => x.ask && x.kind === 'task')) || empty ? 'disabled' : '') : ''}`;
+  };
+  const plain = (t) => `<header class="head"><h1>${t}</h1>${btn('go', I('prev', 18, 2), 'g r', `data-v="${U.back}" aria-label="رجوع"`)}</header>`;
+  V.add = () => `${plain('إضافة')}<section class="g" style="padding:14px 16px"><label for="txt" class="s">اكتبي متل ما بتحكي، كل شي بسطر</label><textarea id="txt" rows="3" placeholder="تسليم التصميم بكرا الساعة 5">${esc(U.text)}</textarea></section><div class="col" id="review">${review()}</div>`;
+  V.settings = () => {
+    const s = S.data.set, opt = (v, t, c) => `<option value="${esc(v)}" ${v === c ? 'selected' : ''}>${esc(t)}</option>`;
+    return `${plain('الإعدادات')}<section class="g box"><h2 class="h">التاريخ والصلاة</h2>
+<label class="row set"><span>مدينتك للصلاة</span><select data-s="city">${opt('', 'اختاري', s.city)}${Object.keys(C.CITIES).map((c) => opt(c, c, s.city)).join('')}${opt('here', 'موقعي الحالي', s.city)}</select></label>
+<label class="row set"><span>طريقة الحساب</span><select data-s="method">${Object.keys(C.METHODS).map((k) => opt(k, C.METHODS[k].t, s.method)).join('')}</select></label>
+<p class="s" style="padding:2px 0 8px">المواقيت محسوبة فلكياً، وممكن تختلف دقايق عن أذان مدينتك.</p>
+<label class="row set"><span>أول يوم بالأسبوع</span><select data-s="week">${opt('0', 'الأحد', String(s.week))}${opt('1', 'الاثنين', String(s.week))}${opt('6', 'السبت', String(s.week))}</select></label>
+<div class="row set"><span>تعديل الهجري</span><span class="row" style="gap:4px">${btn('hijri', '−', 'r pill', 'data-n="-1" aria-label="يوم أقل" style="padding:0;font-size:20px"')}<span style="min-width:78px;text-align:center;font-size:14px">${s.hijri === 0 ? 'بدون تعديل' : s.hijri > 0 ? 'يوم زيادة' : 'يوم ناقص'}</span>${btn('hijri', I('plus', 16, 2.2), 'r pill', 'data-n="1" aria-label="يوم أكثر" style="padding:0"')}</span></div></section>
+<section class="g box"><h2 class="h">نسخة احتياطية</h2><p class="s">بياناتك محفوظة على هذا الجهاز فقط. احفظي نسخة كل فترة.</p><div class="chips" style="padding:10px 0">${btn('export', 'حفظ نسخة', 'pill')}${btn('import', 'استرجاع نسخة', 'pill')}</div><input id="file" type="file" accept=".json,application/json" hidden></section>
+<section class="g box" style="padding-bottom:14px"><h2 class="h">المزامنة والتنبيهات</h2><p class="s">لسا مش شغّالة. بتشتغل بعد ما نربط التطبيق بالإنترنت.</p></section>`;
+  };
+  const soon = (t, d) => () => `<header class="head"><h1>${t}</h1></header><section class="g box" style="padding-bottom:16px"><p>${d}</p></section>`;
+  V.goals = soon('الأهداف', 'هذا القسم بالمرحلة الثانية، مع المال.');
+  V.money = soon('المال', 'هذا القسم بالمرحلة الثانية، على طريقة «حساباتي».');
+  V.study = soon('المذاكرة', 'هذا القسم بالمرحلة الثالثة، مع مؤقت التركيز.');
+
+  const NAV = [['cal', 'التقويم', 'cal'], ['goals', 'الأهداف', 'goal'], ['money', 'المال', 'wallet'], ['study', 'المذاكرة', 'book']];
+  const isCal = () => ['day', 'week', 'month', 'year'].includes(U.view);
+  const navBtn = (x, cls) => btn('go', I(x[2]) + x[1], cls, `data-v="${x[0] === 'cal' ? 'day' : x[0]}" ${(x[0] === 'cal' ? isCal() : U.view === x[0]) ? 'aria-current="page"' : ''}`);
+  function render() {
+    const f = document.activeElement, key = f && app.contains(f) ? { id: f.id, a: f.dataset.a, attrs: ['id', 'd', 'v', 'n', 'm', 'i', 'k', 'pm'].map((k) => f.dataset[k]) } : null;
+    const w = wide(), c = isCal(), v = cal();
+    app.innerHTML = `<div class="shell${c ? '' : ' solo'}"><nav class="g side" aria-label="الأقسام">${btn('go', I('plus', 20, 2.2) + 'إضافة', 'cta', 'data-v="add"')}${NAV.filter((x) => x[0] !== 'money').map((x) => navBtn(x, '')).join('')}<span class="sp"></span>${btn('go', I('gear') + 'الإعدادات', '', `data-v="settings" ${U.view === 'settings' ? 'aria-current="page"' : ''}`)}</nav><main class="col">${V[v]()}</main>${w && c ? `<aside class="col" aria-label="اليوم المختار">${dayBlocks(U.sel, dayTitle(U.sel))}</aside>` : ''}</div><nav class="bar" aria-label="الأقسام"><div>${navBtn(NAV[0], 'nav')}${navBtn(NAV[1], 'nav')}${btn('go', I('plus', 26, 2.2), 't vi plus', 'data-v="add" aria-label="إضافة"')}${navBtn(NAV[2], 'nav')}${navBtn(NAV[3], 'nav')}</div></nav>`;
+    if (key) {
+      const el = key.id ? document.getElementById(key.id) : [...app.querySelectorAll(`[data-a="${key.a}"]`)].find((e) => ['id', 'd', 'v', 'n', 'm', 'i', 'k', 'pm'].every((k, i) => e.dataset[k] === key.attrs[i]));
+      if (el) el.focus({ preventScroll: true });
+    }
+  }
+  function go(v) {
+    if (['add', 'settings'].includes(v) && !['add', 'settings'].includes(U.view)) U.back = U.view;
+    if (v === 'add' && U.view !== 'add') { U.pick = {}; }
+    U.view = v; render(); scrollTo(0, 0);
+    if (v === 'add') { const t = document.getElementById('txt'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+  }
+  let tt;
+  function say(msg, undo) {
+    clearTimeout(tt);
+    toast.innerHTML = `<div><span>${esc(msg)}</span>${undo ? '<button type="button">تراجع</button>' : ''}</div>`;
+    if (undo) toast.querySelector('button').onclick = () => { S.restore(undo); toast.innerHTML = ''; render(); };
+    tt = setTimeout(() => { toast.innerHTML = ''; }, undo ? 7000 : 3500);
+  }
+  function commit(msg, undo) { if (S.save()) { if (msg) say(msg, undo); } else say('ما قدرت أحفظ على الجهاز. المساحة ممتلئة أو التصفح خاص.'); render(); }
+  function store(L) {
+    const snap = S.snapshot();
+    L.forEach((x) => (x.kind === 'habit' ? S.addHabit({ title: x.title, from: x.date > U.now ? U.now : x.date, repeat: x.repeat }) : S.addTask({ title: x.title, date: x.date, time: x.time, part: x.part, anchor: x.anchor, repeat: x.repeat, important: x.important })));
+    return snap;
+  }
+
+  /* النوافذ */
+  function open(html) { sheet.innerHTML = `<form method="dialog" class="col">${html}</form>`; sheet.showModal(); }
+  const pick = (list, cur, name) => `<div class="chips" data-g="${name}">${list.map(([v, t]) => `<button type="button" class="pill" data-v="${v}" aria-pressed="${Array.isArray(cur) ? cur.includes(v) : cur === v}">${t}</button>`).join('')}</div>`;
+  const top = (t) => `<div class="row"><h2 class="h">${t}</h2><button type="button" class="link" data-x="close">إغلاق</button></div>`;
+  const WDS = () => Array.from({ length: 7 }, (_, i) => { const d = (i + S.data.set.week) % 7; return [d, C.DAYS[d].slice(2)]; });
+  const daysField = (r) => `<div class="field" data-days ${r && r.type === 'weekly' ? '' : 'hidden'}>أي أيام؟${pick(WDS(), r && r.type === 'weekly' ? r.days : [], 'days')}</div>`;
+  const getDays = () => [...sheet.querySelectorAll('[data-g=days] [aria-pressed=true]')].map((b) => +b.dataset.v);
+
+  function editTask(id, iso) {
+    const t = S.task(id); if (!t) return;
+    const r = t.repeat, keep = t.anchor || t.part;
+    open(`${top('تعديل المهمة')}<label class="field">المهمة<input name="title" required maxlength="300" value="${esc(t.title)}"></label>
+<label class="field">${r ? 'تبدأ من' : 'التاريخ'}<input name="date" type="date" required value="${t.date}"></label>
+<label class="field">الساعة${keep ? ` (الآن: ${S.when(t)})` : ''}<input name="time" type="time" value="${t.time || ''}"></label>
+<label class="field">التكرار<select name="rep">${[['', 'ما بتتكرر'], ['daily', 'كل يوم'], ['weekly', 'كل أسبوع'], ['monthly', 'كل شهر بنفس اليوم']].map(([v, x]) => `<option value="${v}" ${(r ? r.type : '') === v ? 'selected' : ''}>${x}</option>`).join('')}</select></label>${daysField(r)}
+${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}
+<button class="cta" value="ok">حفظ</button><div class="row">${r ? '<button type="button" class="link danger" data-x="skip">احذفي هاليوم بس</button>' : '<span></span>'}<button type="button" class="link danger" data-x="del">${r ? 'احذفي كل التكرار' : 'حذف المهمة'}</button></div>`);
+    sheet.on = {
+      ok: (f) => {
+        const title = f.title.value.trim(), date = f.date.value, rep = f.rep.value, snap = S.snapshot(); if (!title || !date) return false;
+        const days = getDays();
+        const nr = rep === 'daily' ? { type: 'daily' } : rep === 'weekly' ? { type: 'weekly', days: days.length ? days : [C.dow(date)] } : rep === 'monthly' ? { type: 'monthly', day: r && r.type === 'monthly' && t.date === date ? r.day : C.parts(date).d } : null;
+        if (!nr && !r && t.done[t.date] && date !== t.date) t.done = { [date]: true };
+        Object.assign(t, { title, date, repeat: nr, important: !!sheet.querySelector('[data-g=imp] [aria-pressed=true]') });
+        if (f.time.value) Object.assign(t, { time: f.time.value.slice(0, 5), anchor: null, part: null }); else t.time = null;
+        S.touch(t); commit('انحفظ التعديل', snap);
+      },
+      skip: () => { const snap = S.snapshot(); t.skip[iso] = true; S.touch(t); commit('انحذفت من هاليوم', snap); },
+      del: () => { const snap = S.snapshot(); t.del = true; S.touch(t); commit('انحذفت المهمة', snap); }
+    };
+  }
+  function editHabit(id) {
+    const h = id ? S.habit(id) : null, r = h ? h.repeat : { type: 'daily' }, iso = U.sel > U.now ? U.now : U.sel, on = h && iso >= h.from && P.hits(r, iso);
+    open(`${top(h ? 'تعديل العادة' : 'عادة جديدة')}<label class="field">العادة<input name="title" required maxlength="80" placeholder="أمشي نص ساعة" value="${h ? esc(h.title) : ''}"></label>
+<label class="field">كل إيمتى<select name="rep"><option value="daily">كل يوم</option><option value="weekly" ${r.type === 'weekly' ? 'selected' : ''}>أيام محددة</option></select></label>${daysField(r)}
+<button class="cta" value="ok">حفظ</button>${h ? `<div class="row">${on ? `<button type="button" class="link" data-x="rest">${h.log[iso] === 'rest' ? 'إلغاء الراحة' : (iso === U.now ? 'اليوم' : dayTitle(iso)) + ' راحة'}</button>` : '<span></span>'}<button type="button" class="link danger" data-x="del">حذف العادة</button></div>` : ''}`);
+    sheet.on = {
+      ok: (f) => {
+        const title = f.title.value.trim(); if (!title) return false;
+        const days = getDays(), rep = f.rep.value === 'weekly' && days.length && days.length < 7 ? { type: 'weekly', days } : { type: 'daily' }, snap = S.snapshot();
+        if (h) { h.title = title; h.repeat = rep; S.touch(h); } else S.addHabit({ title, from: iso, repeat: rep });
+        commit(h ? 'انحفظ التعديل' : 'انضافت العادة', snap);
+      },
+      rest: () => { const snap = S.snapshot(); if (h.log[iso] === 'rest') delete h.log[iso]; else h.log[iso] = 'rest'; S.touch(h); commit('يوم الراحة ما بيكسر السلسلة', snap); },
+      del: () => { const snap = S.snapshot(); h.del = true; S.touch(h); commit('انحذفت العادة', snap); }
+    };
+  }
+  function listHabits() {
+    open(`${top('عاداتي')}${S.habits().map((h) => `<button type="button" class="row" data-x="h:${esc(h.id)}" style="min-height:52px;text-align:right"><span class="t ${h.color}">${I(h.icon)}</span><span class="grow">${esc(h.title)}<br><span class="s">${repText(h.repeat)}</span></span>${I('next', 16, 2)}</button>`).join('')}`);
+    sheet.on = {};
+  }
+  function jump() {
+    const v = cal(); let y = C.parts(U.sel).y;
+    if (v === 'day' || v === 'week') {
+      open(`${top('اختاري التاريخ')}<label class="field">التاريخ<input name="d" type="date" required value="${U.sel}"></label><button class="cta" value="ok">افتحي</button>`);
+      sheet.on = { ok: (f) => { if (!f.d.value) return false; U.sel = f.d.value; render(); } };
+      return;
+    }
+    const draw = () => {
+      const body = v === 'month' ? `<div class="mpick">${C.MONTHS.map((m, i) => `<button type="button" class="pill" data-x="m:${i + 1}" aria-pressed="${y === C.parts(U.sel).y && i + 1 === C.parts(U.sel).m}">${m}</button>`).join('')}</div>` : `<button type="button" class="cta" data-x="y">افتحي ${y}</button>`;
+      const h = `${top(v === 'month' ? 'اختاري الشهر' : 'اختاري السنة')}<div class="row"><button type="button" class="r" data-x="-1" aria-label="السنة السابقة">${I('prev', 18, 2)}</button><b style="font-size:24px">${y}</b><button type="button" class="r" data-x="1" aria-label="السنة التالية">${I('next', 18, 2)}</button></div>${body}`;
+      if (sheet.open) sheet.firstElementChild.innerHTML = h; else open(h);
+    };
+    const set = (m) => { U.sel = C.make(y, m, Math.min(C.parts(U.sel).d, C.daysIn(y, m))); sheet.close(); render(); };
+    draw();
+    sheet.on = { stay: { '-1': () => { y--; draw(); }, 1: () => { y++; draw(); } }, y: () => set(C.parts(U.sel).m), m: (m) => set(+m) };
+  }
+  sheet.addEventListener('click', (e) => {
+    if (e.target === sheet) { const b = sheet.getBoundingClientRect(); if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) sheet.close(); return; }
+    const g = e.target.closest('[data-g] button');
+    if (g) { g.setAttribute('aria-pressed', g.getAttribute('aria-pressed') !== 'true'); return; }
+    const x = e.target.closest('[data-x]'); if (!x) return;
+    const [k, a] = x.dataset.x.split(':');
+    if (k === 'close') return sheet.close();
+    if (sheet.on.stay && sheet.on.stay[k]) return sheet.on.stay[k]();
+    sheet.close();
+    if (k === 'h') return editHabit(a);
+    if (sheet.on[k]) sheet.on[k](a);
+  });
+  sheet.addEventListener('change', (e) => { if (e.target.name === 'rep') { const d = sheet.querySelector('[data-days]'); if (d) d.hidden = e.target.value !== 'weekly'; } });
+  sheet.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target.elements, on = sheet.on.ok; if (on && on(f) === false) return; sheet.close(); });
+
+  /* الأوامر */
+  const step = (n) => { const v = cal(); U.sel = v === 'day' ? C.add(U.sel, n) : v === 'week' ? C.add(U.sel, 7 * n) : C.addMonths(U.sel, v === 'month' ? n : 12 * n); U.chart = null; render(); };
+  const move = (L) => { const snap = S.snapshot(); L.forEach((t) => { t.date = U.now; S.touch(t); }); commit(L.length > 1 ? 'انتقلت المهام لليوم' : 'انتقلت لليوم', snap); };
+  const A = {
+    go: (d) => go(d.v), jump, step: (d) => step(+d.n), today: () => { U.sel = U.now; render(); },
+    sel: (d) => { U.sel = d.d; render(); }, open: (d) => { U.sel = d.d; if (wide()) render(); else go('day'); },
+    openmonth: (d) => { U.sel = C.make(C.parts(U.sel).y, +d.m, Math.min(C.parts(U.sel).d, C.daysIn(C.parts(U.sel).y, +d.m))); go('month'); },
+    chart: (d) => { U.chart = +d.m; render(); },
+    done: (d) => { const t = S.task(d.id); if (t.done[d.d]) delete t.done[d.d]; else t.done[d.d] = true; S.touch(t); commit(); },
+    edit: (d) => editTask(d.id, d.d), move: (d) => move([S.task(d.id)]), moveall: () => move(S.late(U.now)),
+    habit: (d) => { const h = S.habit(d.id); if (h.log[d.d]) delete h.log[d.d]; else h.log[d.d] = 'done'; S.touch(h); commit(); },
+    habits: listHabits, newhabit: () => editHabit(),
+    kind: (d) => { U.pick[d.i] = Object.assign({}, U.pick[d.i], { kind: d.k }); render(); },
+    ampm: (d) => { U.pick[d.i] = Object.assign({}, U.pick[d.i], { pm: d.pm === '1' }); render(); },
+    saveall: () => {
+      const L = items(), real = L.filter((x) => x.kind !== 'money'), snap = store(real), one = real.length === 1 && real[0].kind === 'task' ? real[0].date : null;
+      U.text = U.text.split('\n').filter((l) => l.trim()).filter((l, i) => L[i].kind === 'money').join('\n'); U.pick = {};
+      if (one) U.sel = one;
+      if (!U.text) { U.view = 'day'; scrollTo(0, 0); }
+      commit(U.text ? 'انحفظ الباقي. المصاريف بتستنى قسم المال' : real.length > 1 ? 'انحفظوا كلهم' : 'انحفظت', snap);
+    },
+    hijri: (d) => { S.data.set.hijri = Math.max(-1, Math.min(1, S.data.set.hijri + +d.n)); commit(); },
+    export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.snapshot()], { type: 'application/json' })); a.download = `planner-backup-${U.now}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+    import: () => document.getElementById('file').click()
+  };
+  app.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset); });
+  app.addEventListener('input', (e) => {
+    if (e.target.id === 'q') U.draft = e.target.value;
+    if (e.target.id === 'txt') { U.text = e.target.value; U.pick = {}; document.getElementById('review').innerHTML = review(); }
+  });
+  app.addEventListener('submit', (e) => {
+    e.preventDefault(); const v = e.target.q.value.trim(); if (!v) return;
+    const x = P.parseLine(v, { today: U.now, base: U.sel });
+    U.draft = '';
+    if (x.kind === 'money' || x.ask || !x.title || x.repeat) { U.text = v; go('add'); return; }
+    const snap = store([x]); commit(x.date === U.sel ? 'انضافت' : 'انضافت ليوم ' + dayTitle(x.date), snap);
+  });
+  app.addEventListener('change', (e) => {
+    const k = e.target.dataset.s, s = S.data.set;
+    if (k === 'city' && e.target.value === 'here') {
+      if (!navigator.geolocation) { say('الموقع مش متاح على هذا الجهاز'); return render(); }
+      navigator.geolocation.getCurrentPosition((p) => { s.pos = [+p.coords.latitude.toFixed(2), +p.coords.longitude.toFixed(2)]; s.city = 'here'; commit('انحفظ موقعك على هذا الجهاز'); }, () => { say('ما قدرت أوصل لموقعك. اختاري مدينة من القائمة'); render(); }, { timeout: 15000 });
+      return;
+    }
+    if (k) { s[k] = k === 'week' ? +e.target.value : e.target.value; return commit(); }
+    if (e.target.id === 'file' && e.target.files[0]) {
+      const r = new FileReader(), snap = S.snapshot();
+      r.onload = () => { try { S.import(r.result); say('رجعت النسخة', snap); } catch (x) { say('هذا الملف مش نسخة صحيحة. بياناتك ما تغيّرت'); } render(); };
+      r.readAsText(e.target.files[0]);
+    }
+  });
+  // السحب للتنقل: لليمين التالي ولليسار السابق، مثل قلب صفحة عربية
+  let sx = null, sy;
+  app.addEventListener('touchstart', (e) => { sx = !isCal() || e.touches.length > 1 || e.target.closest('input,textarea') ? null : e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  app.addEventListener('touchend', (e) => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 70 && Math.abs(dx) > 2.5 * Math.abs(dy)) step(dx > 0 ? 1 : -1); }, { passive: true });
+
+  function tick() {
+    const t = C.today(), n = t !== U.now;
+    if (n) { if (U.sel === U.now) U.sel = t; U.now = t; }
+    const f = document.activeElement;
+    if (!sheet.open && !(f && /INPUT|TEXTAREA|SELECT/.test(f.tagName))) render();
+  }
+  setInterval(tick, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  matchMedia('(min-width:1000px)').addEventListener('change', render);
+  S.load(); render();
+  if (S.broken) say('في بيانات تالفة على الجهاز. حفظت نسخة منها وبدأت من جديد');
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
