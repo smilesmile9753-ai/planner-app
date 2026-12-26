@@ -68,8 +68,8 @@
       return btn('habit', `<span class="g"><span class="t ${h.color}">${I(h.icon, 24)}</span>${v ? `<span class="ok">${v === 'done' ? I('tick', 13, 3) : 'ز'}</span>`.replace('>ز<', ' style="font-size:16px;line-height:1">–<') : ''}</span><span>${esc(h.title)}</span>${v === 'rest' ? '<small>راحة</small>' : k > 1 ? `<small>${k} متتالية</small>` : ''}`, 'habit' + (v === 'rest' ? ' rest' : ''), `data-id="${esc(h.id)}" data-d="${iso}" aria-pressed="${v === 'done'}" ${future ? 'disabled' : ''}`);
     }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}${iso === U.now ? App.focusTile() : ''}</div></section>`;
   };
-  const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="اجتماع بكرا الساعة 5 العصر" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
-  const dayBlocks = (iso, title) => `${quick()}${iso === U.now ? hero() + late() : ''}${prayers(iso)}${taskBox(iso, title)}${iso === U.now ? App.reviews(true) : ''}${habits(iso)}`;
+  const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="شو بدك تضيفي؟" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
+  const dayBlocks = (iso, title) => `${quick()}${iso === U.now ? hero() + late() : ''}${prayers(iso)}${taskBox(iso, title)}${habits(iso)}`;
 
   /* العروض */
   const V = {};
@@ -127,7 +127,7 @@
   });
   const cents = (n) => Math.round(n * 100);
   const when = (iso) => (iso === U.now ? 'اليوم' : dayTitle(iso) + (C.parts(iso).y === C.parts(U.now).y ? '' : ' ' + C.parts(iso).y));
-  const meta = (x) => (x.kind === 'habit' ? repText(x.repeat) : x.kind === 'lesson' ? 'مراجعة بعد يوم و3 أيام وأسبوع' : [x.repeat ? repText(x.repeat) + '، من ' + dayTitle(x.date) : when(x.date), S.when(x)].filter(Boolean).join('، '));
+  const meta = (x) => (x.kind === 'habit' ? repText(x.repeat) : [x.repeat ? repText(x.repeat) + '، من ' + dayTitle(x.date) : when(x.date), S.when(x)].filter(Boolean).join('، '));
   const money = (n, cur) => `<bdi>${M.fmt(cents(n), cur)}</bdi>`;
   const mmeta = (x) => {
     const a = money(x.amount, x.cur), p = M.PLACES;
@@ -140,12 +140,12 @@
   const wait = (x) => (x.kind === 'money' ? (x.mk === 'ask' ? 'اختاري نوع العملية' : x.mk === 'fx' && !x.rate ? 'اكتبي سعر الصرف' : '') : x.ask && x.kind === 'task' ? 'اختاري الوقت أولاً' : !x.title ? 'اكتبي اسم المهمة' : '');
   const review = () => {
     const L = items();
-    if (!L.length) return `<p class="s" style="padding:0 6px">جرّبي: «بدي أمشي نص ساعة كل يوم» أو «خلصت درس التكامل»${noMoney ? '' : ' أو «قهوة 12 شيكل من جوال باي»'}</p>`;
+    if (!L.length) return `<p class="s" style="padding:0 6px">جرّبي: «بدي أمشي نص ساعة كل يوم» أو «تسليم التصميم بكرا الساعة 5 العصر»${noMoney ? '' : ' أو «قهوة 12 شيكل من جوال باي»'}</p>`;
     const real = L.filter((x) => !(noMoney && x.kind === 'money')), w = real.map(wait).find(Boolean);
     return `<h2 class="h" style="padding:0 4px">هيك فهمت عليكِ</h2>${L.map((x, i) => {
       const mon = x.kind === 'money', a = x.ask || x.asked, k = U.pick[i] || {}, chip = (act, v, txt, on, extra) => btn(act, txt, 'pill', `data-i="${i}" ${extra} aria-pressed="${on}"`);
-      const kind = mon ? { sub: 'اشتراك', income: 'دخل', move: 'نقل', fx: 'صرف عملة' }[x.mk] || 'مال' : x.kind === 'lesson' ? 'درس' : 'مهمة';
-      return `<div class="g pc"><div class="row"><span class="t ${mon ? 'am' : x.kind === 'habit' ? 'vi' : 'bl'}">${I(mon ? 'wallet' : x.kind === 'habit' ? 'star' : x.kind === 'lesson' ? 'book' : 'cal')}</span><span class="grow"><b style="font-weight:600;font-size:16px">${esc(x.title || (mon ? kind : 'بدون اسم'))}</b><br><span class="s">${mon ? (noMoney ? 'المال على الآيفون بس، فما رح ينحفظ هون' : mmeta(x)) : esc(meta(x))}</span></span>${x.repeat ? '' : `<span class="s">${kind}</span>`}</div>${x.repeat ? `<div class="chips">${chip('kind', '', 'عادة', x.kind === 'habit', 'data-k="habit"')}${chip('kind', '', 'مهمة متكررة', x.kind === 'task', 'data-k="task"')}</div>` : ''}${mon && !noMoney && x.asked ? `<div class="chips">${chip('mkind', '', 'مصروف', x.mk === 'expense', 'data-k="expense"')}${chip('mkind', '', 'صرف عملة', x.mk === 'fx', 'data-k="fx"')}</div>` : ''}${mon && !noMoney && ((x.ils && /^(expense|income|sub)$/.test(x.mk)) || (x.mk === 'fx' && x.rate)) ? `<div class="chips">${Object.keys(M.PLACES).map((p) => chip('mplace', '', M.PLACES[p], (x.mk === 'fx' ? x.to : x.place) === p, `data-k="${p}"`)).join('')}</div>` : ''}${a && x.kind === 'task' ? `<div class="row"><span style="font-size:14px;font-weight:500">الساعة ${a.h}${a.mi ? ':' + C.pad(a.mi) : ''} إيمتى؟</span><span class="chips">${btn('ampm', a.h === 12 ? 'نص الليل' : 'الصبح', 'pill', `data-i="${i}" data-pm="0" aria-pressed="${k.pm === false}"`)}${btn('ampm', a.h === 12 ? 'الضهر' : a.h < 6 ? 'بعد الضهر' : 'المسا', 'pill', `data-i="${i}" data-pm="1" aria-pressed="${k.pm === true}"`)}</span></div>` : ''}</div>`;
+      const kind = mon ? { sub: 'اشتراك', income: 'دخل', move: 'نقل', fx: 'صرف عملة' }[x.mk] || 'مال' : 'مهمة';
+      return `<div class="g pc"><div class="row"><span class="t ${mon ? 'am' : x.kind === 'habit' ? 'vi' : 'bl'}">${I(mon ? 'wallet' : x.kind === 'habit' ? 'star' : 'cal')}</span><span class="grow"><b style="font-weight:600;font-size:16px">${esc(x.title || (mon ? kind : 'بدون اسم'))}</b><br><span class="s">${mon ? (noMoney ? 'المال على الآيفون بس، فما رح ينحفظ هون' : mmeta(x)) : esc(meta(x))}</span></span>${x.repeat ? '' : `<span class="s">${kind}</span>`}</div>${x.repeat ? `<div class="chips">${chip('kind', '', 'عادة', x.kind === 'habit', 'data-k="habit"')}${chip('kind', '', 'مهمة متكررة', x.kind === 'task', 'data-k="task"')}</div>` : ''}${mon && !noMoney && x.asked ? `<div class="chips">${chip('mkind', '', 'مصروف', x.mk === 'expense', 'data-k="expense"')}${chip('mkind', '', 'صرف عملة', x.mk === 'fx', 'data-k="fx"')}</div>` : ''}${mon && !noMoney && ((x.ils && /^(expense|income|sub)$/.test(x.mk)) || (x.mk === 'fx' && x.rate)) ? `<div class="chips">${Object.keys(M.PLACES).map((p) => chip('mplace', '', M.PLACES[p], (x.mk === 'fx' ? x.to : x.place) === p, `data-k="${p}"`)).join('')}</div>` : ''}${a && x.kind === 'task' ? `<div class="row"><span style="font-size:14px;font-weight:500">الساعة ${a.h}${a.mi ? ':' + C.pad(a.mi) : ''} إيمتى؟</span><span class="chips">${btn('ampm', a.h === 12 ? 'نص الليل' : 'الصبح', 'pill', `data-i="${i}" data-pm="0" aria-pressed="${k.pm === false}"`)}${btn('ampm', a.h === 12 ? 'الضهر' : a.h < 6 ? 'بعد الضهر' : 'المسا', 'pill', `data-i="${i}" data-pm="1" aria-pressed="${k.pm === true}"`)}</span></div>` : ''}</div>`;
     }).join('')}${real.length ? btn('saveall', w || (real.length === 1 ? 'حفظ' : `حفظ الكل (${real.length})`), 'cta', w ? 'disabled' : '') : ''}`;
   };
   const plain = (t, to) => `<header class="head"><h1>${t}</h1>${btn('go', I('prev', 18, 2), 'g r', `data-v="${to || U.back}" aria-label="رجوع"`)}</header>`;
@@ -161,7 +161,7 @@
 <section class="g box"><h2 class="h">نسخة احتياطية</h2><p class="s">بياناتك محفوظة على هذا الجهاز فقط. احفظي نسخة كل فترة.${noMoney ? '' : ' المال إله نسخة لحاله من إعدادات المال.'}</p><div class="chips" style="padding:10px 0">${btn('export', 'حفظ نسخة', 'pill')}${btn('import', 'استرجاع نسخة', 'pill')}</div><input id="file" type="file" accept=".json,application/json" hidden></section>
 <section class="g box" style="padding-bottom:14px"><h2 class="h">المزامنة والتنبيهات</h2><p class="s">لسا مش شغّالة. بتشتغل بعد ما نربط التطبيق بالإنترنت.</p></section>`;
   };
-  const NAV = [['cal', 'التقويم', 'cal'], ['goals', 'الأهداف', 'goal'], ['money', 'المال', 'wallet'], ['study', 'المذاكرة', 'book']].filter((x) => !(noMoney && x[0] === 'money'));
+  const NAV = [['cal', 'التقويم', 'cal'], ['goals', 'الأهداف', 'goal'], ['money', 'المال', 'wallet'], ['focus', 'التركيز', 'clock']].filter((x) => !(noMoney && x[0] === 'money'));
   const isCal = () => ['day', 'week', 'month', 'year'].includes(U.view);
   const navBtn = (x, cls) => btn('go', I(x[2]) + x[1], cls, `data-v="${x[0] === 'cal' ? 'day' : x[0]}" ${(x[0] === 'cal' ? isCal() : U.view === x[0] || (x[0] === 'money' && U.view.startsWith('m-'))) ? 'aria-current="page"' : ''}`);
   function render() {
@@ -201,7 +201,6 @@
     }
     L.forEach((x) => {
       if (x.kind === 'habit') S.addHabit({ title: x.title, from: x.date > U.now ? U.now : x.date, repeat: x.repeat });
-      if (x.kind === 'lesson') App.addLesson(x);
       if (x.kind === 'task') S.addTask({ title: x.title, date: x.date, time: x.time, part: x.part, anchor: x.anchor, repeat: x.repeat, important: x.important });
     });
     return () => { S.restore(snap); if (mon.length) M.restore(msnap); };
@@ -328,7 +327,7 @@ saveall: () => {
     const x = P.parseLine(v, { today: U.now, base: U.sel });
     U.draft = '';
     if (x.kind === 'money' || x.ask || !x.title || x.repeat) { U.text = v; go('add'); return; }
-    const undo = store([x]); commit(x.kind === 'lesson' ? 'انضاف الدرس ومراجعاته' : x.date === U.sel ? 'انضافت' : 'انضافت ليوم ' + dayTitle(x.date), undo);
+    const undo = store([x]); commit(x.date === U.sel ? 'انضافت' : 'انضافت ليوم ' + dayTitle(x.date), undo);
   });
   app.addEventListener('change', (e) => {
     const k = e.target.dataset.s, s = S.data.set;

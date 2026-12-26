@@ -126,7 +126,7 @@ dialog::backdrop{background:rgba(40,28,90,.35)}
 dialog .col{gap:16px}
 .mpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 
-/* المال والأهداف والمذاكرة */
+/* المال والأهداف والتركيز */
 .err{color:#B3134F;font-size:14px;font-weight:500}.err:empty{display:none}
 bdi{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .acts{display:flex;align-items:center;gap:4px;flex:none}
@@ -144,8 +144,6 @@ bdi{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .track{height:10px;border-radius:5px;background:rgba(142,136,181,.28);overflow:hidden}.track i{display:block;height:100%;border-radius:5px;background:var(--c,var(--vi))}
 .rings{display:flex;align-items:center;gap:18px;padding:16px}.rings svg{flex:none}
 .rings p{display:flex;align-items:center;gap:8px;min-height:30px;font-size:14px}.rings p b{font-weight:600}
-.exam{border-radius:26px;padding:16px 18px;color:#fff;border:1px solid rgba(255,255,255,.9);box-shadow:0 16px 30px -12px rgba(150,30,90,.5);background:linear-gradient(135deg,#C22A6B,#7A3BD6);width:100%;text-align:right;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.exam b{display:block;font-size:22px;font-weight:600;line-height:1.5}.exam .n{text-align:center;font-size:13px;flex:none}.exam .n b{font-size:38px;line-height:1.25}
 .clock{font-size:30px;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums;direction:ltr;text-align:right;display:block}
 .dark{background:var(--ink);color:#fff}
 .lockbox{max-width:360px;width:100%;margin:6vh auto 0;padding:24px 20px;text-align:center}

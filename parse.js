@@ -81,9 +81,6 @@
       if (spent) { const i = T.findIndex((t) => !t.used); if (/^(على|علي)$/.test(n(i))) use(i); }
     }
 
-    // درس منجز: «خلصت درس التكامل»
-    const lesson = !money && ((/^(خلصت|انهيت)$/.test(verb) && T.some((t) => /^(ال)?درس$/.test(t.n))) || (verb === 'درست' && T.length > 1));
-    if (lesson) use(0);
     const r = { kind: 'task', title: '', date: null, time: null, part: null, anchor: null, repeat: null, ask: null, important: false };
 
     // التكرار
@@ -166,7 +163,6 @@
       }
       return money;
     }
-    if (lesson) return { kind: 'lesson', title: title(), date: r.date && r.date < today ? r.date : base < today ? base : today };
 
     // قبل وبعد الصلاة
     for (let i = 0; i < T.length; i++) {
