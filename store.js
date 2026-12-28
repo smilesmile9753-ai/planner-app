@@ -21,7 +21,7 @@
     b.tasks = d.tasks.filter((t) => t && t.id && isDay(t.date)).map((t) => ({
       id: str(t.id, 40), title: str(t.title, 300), date: t.date, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time) ? t.time : null,
       part: P.PARTS[t.part] ? t.part : null, anchor: t.anchor && PRAY.includes(t.anchor.p) ? { p: t.anchor.p, w: /^(قبل|وقت)$/.test(t.anchor.w) ? t.anchor.w : 'بعد' } : null,
-      repeat: cleanRepeat(t.repeat), important: !!t.important, done: map(t.done, (x) => x === true), skip: map(t.skip, (x) => x === true), at: +t.at || 0, del: !!t.del }));
+      repeat: cleanRepeat(t.repeat), important: !!t.important, gid: t.gid ? str(t.gid, 40) : null, gs: t.gid ? str(t.gs, 200) : '', done: map(t.done, (x) => x === true), skip: map(t.skip, (x) => x === true), at: +t.at || 0, del: !!t.del }));
     b.habits = d.habits.filter((h) => h && h.id && isDay(h.from)).map((h) => ({
       id: str(h.id, 40), title: str(h.title, 80), from: h.from, repeat: cleanRepeat(h.repeat) || { type: 'daily' }, color: COL.includes(h.color) ? h.color : 'vi',
       icon: ICONS.includes(h.icon) ? h.icon : 'star', log: map(h.log, (x) => x === 'done' || x === 'rest'), at: +h.at || 0, del: !!h.del }));
@@ -46,7 +46,7 @@
   // مع المزامنة تندمج النسخة مع الموجود، حتى لا تنحذف مهام من الجهاز الثاني
   S.import = (text) => { const d = clean(JSON.parse(text)); S.data = S.join ? S.join(S.data, d) : d; return S.save(); };
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  S.addTask = (t) => { const x = Object.assign({ title: '', time: null, part: null, anchor: null, repeat: null, important: false, done: {}, skip: {} }, t, { id: id(), at: Date.now(), del: false }); S.data.tasks.push(x); return x; };
+  S.addTask = (t) => { const x = Object.assign({ title: '', time: null, part: null, anchor: null, repeat: null, important: false, gid: null, gs: '', done: {}, skip: {} }, t, { id: id(), at: Date.now(), del: false }); S.data.tasks.push(x); return x; };
   S.addHabit = (h) => { const n = S.habits().length, x = Object.assign({ color: COL[n % 4], icon: guess(h.title), log: {} }, h, { id: id(), at: Date.now(), del: false }); S.data.habits.push(x); return x; };
   // إضافة عامة للأهداف والتركيز
   S.put = (k, x) => { const y = Object.assign({}, x, { id: id(), at: Date.now(), del: false }); if (k === 'goals') y.color = COL[S.all(k).length % 4]; if (k === 'goals') { const g = guess(x.title); y.icon = g === 'star' ? 'goal' : g; } S.data[k].push(y); return y; };

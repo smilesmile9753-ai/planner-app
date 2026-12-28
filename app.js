@@ -34,7 +34,7 @@
 
   const taskRow = (t, iso) => {
     const d = !!t.done[iso];
-    return `<div class="task${d ? ' done' : ''}" style="--c:${color(t)}">${btn('done', `<span>${I('tick', 15, 3)}</span>`, 'chk', `data-id="${esc(t.id)}" data-d="${iso}" aria-pressed="${d}" aria-label="تم: ${esc(t.title)}"`)}${btn('edit', `<span class="grow">${esc(t.title)}</span>${t.repeat ? `<span class="s" style="display:flex" title="تتكرر">${I('repeat', 16)}</span>` : ''}<span class="s">${S.when(t)}</span>`, 'open', `data-id="${esc(t.id)}" data-d="${iso}"`)}</div>`;
+    return `<div class="task${d ? ' done' : ''}" style="--c:${color(t)}">${btn('done', `<span>${I('tick', 15, 3)}</span>`, 'chk', `data-id="${esc(t.id)}" data-d="${iso}" aria-pressed="${d}" aria-label="تم: ${esc(t.title)}"`)}${btn('edit', `<span class="grow">${esc(t.title)}</span>${t.gid ? `<span class="s" style="display:flex" title="من أهدافك">${I('goal', 16)}</span>` : ''}${t.repeat ? `<span class="s" style="display:flex" title="تتكرر">${I('repeat', 16)}</span>` : ''}<span class="s">${S.when(t)}</span>`, 'open', `data-id="${esc(t.id)}" data-d="${iso}"`)}</div>`;
   };
   const taskBox = (iso, title) => {
     const L = S.on(iso), n = L.filter((t) => t.done[iso]).length;
@@ -63,11 +63,11 @@
     }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}${iso === U.now ? App.focusTile() : ''}</div></section>`;
   };
   const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="شو بدك تضيفي؟" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
-  const dayBlocks = (iso, title) => `${quick()}${iso === U.now ? hero() + late() : ''}${taskBox(iso, title)}${habits(iso)}`;
+  const dayBlocks = (iso, title, goals) => `${quick()}${iso === U.now ? hero() + late() : ''}${taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}`;
 
   /* العروض */
   const V = {};
-  V.day = () => { const p = C.parts(U.sel), h = hij(U.sel); return `${head(dayTitle(U.sel), `${p.y}، الموافق ${h.d} ${h.name} ${h.y}`, 'اليوم')}${tabs()}${backToday()}${dayBlocks(U.sel, 'المهام')}`; };
+  V.day = () => { const p = C.parts(U.sel), h = hij(U.sel); return `${head(dayTitle(U.sel), `${p.y}، الموافق ${h.d} ${h.name} ${h.y}`, 'اليوم')}${tabs()}${backToday()}${dayBlocks(U.sel, 'المهام', true)}`; };
   V.week = () => {
     const a = C.weekStart(U.sel, S.data.set.week), b = C.add(a, 6), pa = C.parts(a), pb = C.parts(b), ha = hij(a), hb = hij(b);
     const t = pa.m === pb.m ? `${pa.d} – ${pb.d} ${C.MONTHS[pb.m - 1]}` : `${pa.d} ${C.MONTHS[pa.m - 1]} – ${pb.d} ${C.MONTHS[pb.m - 1]}`;
@@ -288,7 +288,7 @@ ${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}
     sel: (d) => { U.sel = d.d; render(); }, open: (d) => { U.sel = d.d; if (wide()) render(); else go('day'); },
     openmonth: (d) => { U.sel = C.make(C.parts(U.sel).y, +d.m, Math.min(C.parts(U.sel).d, C.daysIn(C.parts(U.sel).y, +d.m))); go('month'); },
     chart: (d) => { U.chart = +d.m; render(); },
-    done: (d) => { const t = S.task(d.id); if (t.done[d.d]) delete t.done[d.d]; else t.done[d.d] = true; S.touch(t); commit(); },
+    done: (d) => { const t = S.task(d.id); if (t.done[d.d]) delete t.done[d.d]; else t.done[d.d] = true; S.touch(t); commit(App.goalDone(t, !!t.done[d.d])); },
     edit: (d) => editTask(d.id, d.d), move: (d) => move([S.task(d.id)]), moveall: () => move(S.late(U.now)),
     habit: (d) => { const h = S.habit(d.id); if (h.log[d.d]) delete h.log[d.d]; else h.log[d.d] = 'done'; S.touch(h); commit(); },
     habits: listHabits, newhabit: () => editHabit(),
