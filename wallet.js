@@ -7,7 +7,7 @@
   const li = (icon, col, title, sub, val, act, extra) => btn(act, `<span class="t ${col}">${I(icon)}</span><span class="grow">${title}${sub ? `<br><span class="s">${sub}</span>` : ''}</span><span class="v">${val || ''}</span>`, 'li', extra);
   const LOOK = { expense: ['out', 'pi'], income: ['into', 'vi'], move: ['swap', 'bl'], fx: ['swap', 'am'], deposit: ['people', 'bl'], withdraw: ['people', 'pi'], borrow: ['people', 'am'], giveback: ['people', 'vi'], lend: ['out', 'am'], collect: ['into', 'bl'], settle: ['out', 'pi'], open: ['wallet', 'vi'], debt: ['wallet', 'am'] };
   // تنفيذ تغيير مع زر تراجع. يرجع نص الخطأ إن مُنع
-  const run = (fn, msg) => { const snap = M.snapshot(), err = M.tx(fn); if (!err) { say(msg, () => M.restore(snap)); render(); } return err; };
+  const run = (fn, msg, whole) => { const snap = M.snapshot(), err = M.tx(fn, whole); if (!err) { say(msg, () => M.restore(snap)); render(); } return err; };
   const act = (fn, msg) => { const e = run(fn, msg); if (e) say(e); };
   const fail = (t) => { const e = sheet.querySelector('[data-err]'); if (e) e.textContent = t; return false; };
   const ERR = '<p class="err" data-err role="alert"></p>';
@@ -18,7 +18,7 @@
 
   /* القفل: لا يُحفظ الرمز، بل بصمة منه */
   const LK = 'planner.lock.v1';
-  let lock = null, unlocked = false, face = false, hiddenAt = 0;
+  let lock = null, unlocked = false, face = false, hiddenAt = 0, picking = 0;
   try { lock = JSON.parse(localStorage.getItem(LK)); } catch (e) { lock = null; }
   const keep = () => { try { if (lock) localStorage.setItem(LK, JSON.stringify(lock)); else localStorage.removeItem(LK); return true; } catch (e) { return false; } };
   const b64 = (b) => btoa(Array.from(new Uint8Array(b), (x) => String.fromCharCode(x)).join('')), un64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -30,7 +30,7 @@
   const badPin = (a, b) => (!/^\d{4,6}$/.test(a) ? 'الرمز من 4 إلى 6 أرقام' : a !== b ? 'الرمزين مش متطابقين' : '');
   if (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then((x) => { face = x; }).catch(() => {});
   const relock = () => { if (!unlocked) return; unlocked = false; if (sheet.open && (U.view === 'money' || U.view.startsWith('m-'))) sheet.close(); render(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 60000) relock(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else { if (hiddenAt && Date.now() - hiddenAt > (Date.now() - picking < 300000 ? 300000 : 60000)) relock(); picking = 0; } }); // اختيار ملف قد يأخذ أكثر من دقيقة
 
   const pinField = (name, t, auto) => field(t, `<input name="${name}" type="password" inputmode="numeric" pattern="[0-9٠-٩]*" maxlength="6" autocomplete="off" required ${auto ? 'id="' + name + '"' : ''}>`);
   const lockView = () => {
@@ -123,7 +123,13 @@
   A.mnew = () => { open(`${top('عملية جديدة')}<div>${['expense', 'income', 'move', 'fx', 'deposit', 'withdraw', 'borrow', 'giveback', 'lend', 'collect'].map(typeBtn).join('')}</div><h2 class="h">للبداية بس</h2><div>${['open', 'debt'].map(typeBtn).join('')}</div>`); sheet.on = { t: (k) => opForm(k) }; };
   const typeBtn = (k) => `<button type="button" class="li" data-x="t:${k}"><span class="t ${LOOK[k][1]}">${I(LOOK[k][0])}</span><span class="grow">${M.TYPES[k].t}<br><span class="s">${M.TYPES[k].d}</span></span></button>`;
   A.mop = (d) => opForm(d.k, null, d.o ? { owner: d.o } : d.w ? { who: d.w } : null);
-  A.medit = (d) => { const o = M.find('ops', d.id); opForm(o.type, o); };
+  A.medit = (d) => {
+    const o = M.find('ops', d.id); if (o.type === 'fx' || !o.cur2) return opForm(o.type, o);
+    // دفعة دين بعملة ثانية، منقولة من «حساباتي»
+    open(`${top('تعديل: ' + M.TYPES[o.type].t)}<p>دفعة ${m(o.amt, o.cur)}، ونقص الدين ${m(o.amt2, o.cur2)}.</p><p class="s">لتغيير المبلغ احذفي الدفعة وسجّليها من جديد.</p>${field('ملاحظة (اختياري)', `<input name="note" maxlength="200" value="${esc(o.note)}">`)}${field('التاريخ', `<input name="date" type="date" required value="${o.date}">`)}<button class="cta" value="ok">حفظ</button><button type="button" class="link danger" data-x="del">حذف العملية</button>`);
+    const edit = (fn, msg) => act((q) => { const x = q.ops.find((y) => y.id === o.id); fn(x); x.at = Date.now(); }, msg);
+    sheet.on = { ok: (f) => { const n = f.note.value.trim(), t = f.date.value; if (!t) return false; edit((x) => { x.note = n; x.date = t; }, 'انحفظ التعديل'); }, del: () => edit((x) => { x.del = true; }, 'انتقلت للمحذوفات') };
+  };
 
   const opRow = (o, s) => {
     const P = M.PLACES, l = s.by[o.debt], c = o.cur, own = o.owner && o.owner !== 'me' ? M.name(o.owner) : '';
@@ -135,6 +141,7 @@
   };
 
   /* الشاشات */
+  const FILE = '<input id="mfile" type="file" accept=".json,application/json" hidden>';
   const guard = (fn) => () => (unlocked && lock ? fn() : lockView());
   const subRow = (s) => {
     const n = C.diff(U.now, s.next);
@@ -148,12 +155,13 @@
     const gm = Object.values(g).reduce((a, b) => a + b, 0) / 1000;
     return `<header class="head"><div><h1>المال</h1><span class="s">محفوظ على هذا الجهاز بس</span></div><div class="acts">${btn('mnew', I('plus', 18, 2.2) + 'عملية', 'g pill new')}${gear()}</div></header>
 <section class="net"><h2 style="font-size:14px;font-weight:500">صافي أموالي</h2><div class="big">${m(n.USD, 'USD')}${m(n.ILS, 'ILS')}</div>${ap === null ? btn('mrate', 'حددي سعر الدولار ليبين المجموع التقريبي', 'link') : `<p>تقريباً ${m(ap * 100, 'ILS')} على سعر <bdi>${M.data.rate}</bdi></p>`}</section>
-${ops.length ? '' : `<section class="g box" style="padding-bottom:14px"><h2 class="h">ابدئي برصيدك</h2><p class="s">سجّلي المال الموجود معك اليوم، وبعدها كل عملية بتغيّر الرصيد لحالها.</p><div class="chips" style="padding-top:10px">${btn('mop', 'رصيد افتتاحي', 'pill dark', 'data-k="open"')}${btn('mop', 'دين من قبل', 'pill', 'data-k="debt"')}</div></section>`}
+${ops.length ? '' : `<section class="g box" style="padding-bottom:14px"><h2 class="h">ابدئي برصيدك</h2><p class="s">سجّلي المال الموجود معك اليوم، وبعدها كل عملية بتغيّر الرصيد لحالها.</p><div class="chips" style="padding-top:10px">${btn('mop', 'رصيد افتتاحي', 'pill dark', 'data-k="open"')}${btn('mop', 'دين من قبل', 'pill', 'data-k="debt"')}${btn('mimport', 'نقل من حساباتي', 'pill')}</div></section>`}
 ${M.due(U.now).map(subRow).join('')}
 <div class="row" style="padding:0 4px"><h2 class="h">وين المصاري</h2><span class="s">مع مال الآخرين</span></div><div class="two"><section class="g"><span class="row" style="justify-content:flex-start"><span class="t bl">${I('bank')}</span>البنك</span><b>${m(pl.bank.USD, 'USD')}${m(pl.bank.ILS, 'ILS')}</b></section><section class="g"><span class="row" style="justify-content:flex-start"><span class="t pi">${I('phone')}</span>جوال باي</span><b>${m(pl.jawwal.ILS, 'ILS')}</b></section></div>
 <section class="g box"><h2 class="h">حسابات منفصلة</h2>${li('people', 'vi', 'حسابات الآخرين', 'مالهم اللي عندك', pair(others), 'go', 'data-v="m-people"')}${li('into', 'bl', 'إلي عند الناس', '', pair(inn), 'go', 'data-v="m-debts"')}${li('out', 'pi', 'عليّ للناس', '', pair(out), 'go', 'data-v="m-debts"')}${li('gold', 'am', 'الذهب', 'ما بيدخل بالمجموع', gm ? gm + ' غرام' : '<span class="s">ما في</span>', 'go', 'data-v="m-gold"')}</section>
 <section class="g box"><div class="row"><h2 class="h">آخر العمليات</h2>${ops.length > 6 ? btn('go', 'الكل', 'link', 'data-v="m-ops"') : ''}</div>${ops.slice(0, 6).map((o) => opRow(o, s)).join('') || '<p class="s" style="padding:8px 0 10px">لسا ما في عمليات</p>'}</section>
-<section class="g box">${li('repeat', 'am', 'الاشتراكات', '', M.subs().filter((x) => !x.off).length || '', 'go', 'data-v="m-subs"')}${li('bars', 'bl', 'التقرير الشهري', '', '', 'go', 'data-v="m-report"')}${li('lock', 'vi', 'إعدادات المال', 'السعر، القفل، النسخة، المحذوفات', '', 'go', 'data-v="m-set"')}</section>`;
+<section class="g box">${li('repeat', 'am', 'الاشتراكات', '', M.subs().filter((x) => !x.off).length || '', 'go', 'data-v="m-subs"')}${li('bars', 'bl', 'التقرير الشهري', '', '', 'go', 'data-v="m-report"')}${li('lock', 'vi', 'إعدادات المال', 'السعر، القفل، المحذوفات', '', 'go', 'data-v="m-set"')}</section>
+<section class="g box"><h2 class="h">النسخ والنقل</h2>${li('into', 'bl', 'نقل من حساباتي', 'من ملف نسختك الاحتياطية', '', 'mimport')}${li('out', 'vi', 'حفظ نسخة من المال', M.data.backupAt ? 'آخر نسخة: ' + when(M.data.backupAt) : 'لسا ما حفظتِ نسخة', '', 'mexport')}</section>${FILE}`;
   });
   V['m-ops'] = guard(() => { const s = M.state(), L = M.ops(), n = U.opsN || 60; return `${plain('العمليات', 'money')}<section class="g box">${L.slice(0, n).map((o) => opRow(o, s)).join('')}</section>${L.length > n ? btn('mmore', 'أقدم', 'back') : ''}`; });
   A.mmore = () => { U.opsN = (U.opsN || 60) + 60; render(); };
@@ -238,7 +246,7 @@ ${Object.keys(r.subs).length ? `<section class="g box" style="padding-bottom:14p
     const bin = ['ops', 'subs', 'gold', 'people'].reduce((n, k) => n + M.data[k].filter((x) => x.del).length, 0);
     return `${plain('إعدادات المال', 'money')}<section class="g box">${li('swap', 'am', 'سعر الدولار بالشيكل', 'للمجموع التقريبي بس', M.data.rate ? `<bdi>${M.data.rate}</bdi>` : 'حددي', 'mrate')}${li('goal', 'vi', 'التصنيفات', '', '', 'go', 'data-v="m-cats"')}${li('bin', 'pi', 'المحذوفات', '', bin || '', 'go', 'data-v="m-bin"')}</section>
 <section class="g box" style="padding-bottom:12px"><h2 class="h">القفل</h2><p class="s">بيقفل المال لحاله إذا تركتِ التطبيق أكثر من دقيقة. القفل بيخفي الشاشة عن غيرك، ومش تشفير للبيانات على الجهاز.</p><div class="chips" style="padding-top:10px">${btn('lock', 'اقفلي الآن', 'pill')}${btn('newpin', 'تغيير الرمز', 'pill')}${face || lock.cred ? btn('faceset', lock.cred ? 'إيقاف Face ID' : 'تشغيل Face ID', 'pill') : ''}</div></section>
-<section class="g box" style="padding-bottom:12px"><h2 class="h">نسخة احتياطية للمال</h2><p class="s">ملف مشفّر بكلمة سر تختاريها. حذف أيقونة التطبيق ممكن يمسح البيانات، فاحفظي نسخة قبلها. ${M.data.backupAt ? 'آخر نسخة: ' + when(M.data.backupAt) : 'لسا ما حفظتِ نسخة.'}</p><div class="chips" style="padding-top:10px">${btn('mexport', 'حفظ نسخة', 'pill')}${btn('mimport', 'استرجاع نسخة', 'pill')}</div><input id="mfile" type="file" accept=".json,application/json" hidden></section>`;
+<section class="g box" style="padding-bottom:12px"><h2 class="h">نسخة احتياطية للمال</h2><p class="s">ملف مشفّر بكلمة سر تختاريها. حذف أيقونة التطبيق ممكن يمسح البيانات، فاحفظي نسخة قبلها. ${M.data.backupAt ? 'آخر نسخة: ' + when(M.data.backupAt) : 'لسا ما حفظتِ نسخة.'}</p><div class="chips" style="padding-top:10px">${btn('mexport', 'حفظ نسخة', 'pill')}${btn('mimport', 'استرجاع نسخة', 'pill')}</div><p class="s" style="padding-top:8px">بيقبل نسخة مخططي ونسخة «حساباتي».</p></section>${FILE}`;
   });
   A.mrate = () => { open(`${top('سعر الدولار')}${field('الدولار الواحد كم شيكل؟', `<input name="rate" inputmode="decimal" required value="${M.data.rate || ''}">`)}${ERR}<button class="cta" value="ok">حفظ</button>`); sheet.on = { ok: (f) => { const n = M.num(f.rate.value); if (!n || n >= 1000) return fail('اكتبي رقماً مثل 3.5'); run((d) => { d.rate = n; }, 'انحفظ السعر'); } }; };
   A.newpin = () => {
@@ -280,15 +288,42 @@ ${Object.keys(r.subs).length ? `<section class="g box" style="padding-bottom:14p
       return false;
     } };
   };
-  A.mimport = () => document.getElementById('mfile').click();
+  A.mimport = () => { picking = Date.now(); document.getElementById('mfile').click(); };
+  // نسخة «حساباتي»: تُفتح برمزها على هذا الجهاز، وتُعرض الأرصدة للمقارنة قبل أي تغيير
+  const hesabati = (j) => {
+    open(`${top('نقل من حساباتي')}<p class="s">اكتبي رمز «حساباتي» اللي صدّرتِ فيه الملف. الملف بينفتح على هذا الجهاز بس.</p>${pass('p', 'رمز حساباتي').replace('type="password"', 'type="password" inputmode="numeric"')}${ERR}<button class="cta" value="ok">فتح النسخة</button>`);
+    sheet.on = { ok: (f) => {
+      const b = sheet.querySelector('.cta'); if (b.disabled) return false; b.disabled = true; fail('');
+      const stop = (t) => { b.disabled = false; fail(t); }, pin = latin(f.p.value);
+      (async () => {
+        let txt, d;
+        try {
+          const n = j.kdf.iterations; if (!(n > 0 && n <= 5e6)) throw new Error('kdf');
+          const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un64(j.kdf.salt), iterations: n }, await base(pin), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+          txt = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(j.cipher.iv) }, k, un64(j.data)));
+        } catch (x) { return stop('الرمز غلط أو الملف تالف'); }
+        try { d = M.fromHesabati(JSON.parse(txt)); } catch (x) { return stop('ما قدرت أنقل النسخة كاملة، فما غيّرت شي. صدّري نسخة جديدة من آخر إصدار لحساباتي وجرّبي'); }
+        if (b.isConnected) preview(d);
+      })();
+      return false;
+    } };
+  };
+  const preview = (d) => {
+    const old = M.data; let n, pl, own; M.data = d; try { const s = M.state(); n = M.net(s); pl = M.places(s); own = M.people().map((p) => [p.name, M.person(p.id, s).full]); } finally { M.data = old; }
+    const row = (t, v) => `<div class="row" style="min-height:34px"><span>${t}</span><b style="font-weight:600">${v}</b></div>`, live = (L) => L.filter((x) => !x.del).length, had = M.ops().length;
+    open(`${top('قارني قبل النقل')}<p class="s">افتحي «حساباتي» وتأكدي إن هالأرقام نفسها.</p><div>${row('صافي أموالي', line(n))}${row('البنك', line(pl.bank))}${row('جوال باي', line(pl.jawwal))}${own.map(([t, v]) => row('حق ' + esc(t), line(v))).join('')}${row('العمليات', live(d.ops))}${row('الاشتراكات', live(d.subs))}${row('حركات الذهب', live(d.gold))}</div>${had ? `<p class="err">عندك هون ${had} عمليات مسجلة. النقل بيحل محل كل بيانات المال الموجودة.</p>` : ''}${ERR}<button class="cta" value="ok">${had ? 'استبدلي وانقلي' : 'انقلي البيانات'}</button>`);
+    sheet.on = { ok: () => { const e = run(() => { M.data = d; }, 'انتقلت بيانات حساباتي', true); return e ? fail(e) : undefined; } };
+  };
   document.getElementById('app').addEventListener('change', async (e) => {
     if (e.target.id !== 'mfile' || !e.target.files[0]) return;
     let j = null; try { j = JSON.parse(await e.target.files[0].text()); } catch (x) { /* ليس JSON */ }
-    if (!j || j.kind !== 'planner-money') { say('هذا الملف مش نسخة مال من هذا التطبيق'); return render(); }
+    e.target.value = '';
+    if (j && j.format === 'hesabati-backup' && j.kdf && j.cipher) return hesabati(j);
+    if (!j || j.kind !== 'planner-money') { say('هذا الملف مش نسخة من مخططي ولا من حساباتي'); return render(); }
     open(`${top('استرجاع نسخة المال')}<p class="s">النسخة بتحل محل بيانات المال الموجودة الآن.</p>${pass('p', 'كلمة سر الملف')}${ERR}<button class="cta" value="ok">استرجاع</button>`);
     sheet.on = { ok: (f) => {
       const p = f.p.value;
-      (async () => { let txt; try { txt = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(j.iv) }, await key(p, un64(j.salt)), un64(j.data))); } catch (x) { return fail('كلمة السر غلط أو الملف تالف'); } let d; try { d = M.clean(JSON.parse(txt)); } catch (x) { return fail('الملف مش سليم. بياناتك ما تغيّرت'); } const err = run(() => { M.data = d; }, 'رجعت نسخة المال'); if (err) return fail(err); sheet.close(); })();
+      (async () => { let txt; try { txt = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(j.iv) }, await key(p, un64(j.salt)), un64(j.data))); } catch (x) { return fail('كلمة السر غلط أو الملف تالف'); } let d; try { d = M.clean(JSON.parse(txt)); } catch (x) { return fail('الملف مش سليم. بياناتك ما تغيّرت'); } const err = run(() => { M.data = d; }, 'رجعت نسخة المال', true); if (err) return fail(err); sheet.close(); })();
       return false;
     } };
   });

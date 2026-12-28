@@ -50,9 +50,10 @@
   M.wipe = () => { M.data = blank(); try { root.localStorage.removeItem(KEY); root.localStorage.removeItem(KEY + '.damaged'); } catch (e) { /* لا شيء */ } };
   M.id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // كل تغيير يمر من هنا: يُحفظ كاملاً أو لا يُحفظ أبداً. يرجع نص الخطأ أو null
-  M.tx = (fn) => {
-    const snap = M.snapshot();
-    let err; try { fn(M.data); err = M.problem(); } catch (e) { M.data = JSON.parse(snap); throw e; }
+  // whole: بيانات كاملة من نسخة، فتُقبل بأرصدتها كما هي
+  M.tx = (fn, whole) => {
+    const snap = M.snapshot(), was = M.state().bal;
+    let err; try { fn(M.data); err = M.problem(was, whole); } catch (e) { M.data = JSON.parse(snap); throw e; }
     if (!err && !M.save()) err = 'ما قدرت أحفظ على الجهاز. المساحة ممتلئة أو التصفح خاص.';
     if (err) M.data = JSON.parse(snap);
     return err;
@@ -80,6 +81,8 @@
     }
   };
   const two = () => ({ USD: 0, ILS: 0 });
+  // كم نقص الدين بالدفعة: يختلف عن المبلغ إذا كانت الدفعة بعملة ثانية
+  const cut = (o) => (o.type !== 'fx' && o.amt2 && o.cur2 ? o.amt2 : o.amt);
   M.state = () => {
     const bal = {}, owe = {}, loans = [], ops = live(M.data.ops), by = {};
     const acc = (w) => bal[w] || (bal[w] = { bank: two(), jawwal: two() });
@@ -90,9 +93,9 @@
     ops.forEach((o) => {
       const L = by[o.debt];
       effects(o, L).forEach(([w, p, c, n]) => { acc(w)[p][c] += n; });
-      if ((o.type === 'collect' || o.type === 'settle') && L) { L.paid += o.amt; L.left -= o.amt; }
+      if ((o.type === 'collect' || o.type === 'settle') && L) { L.paid += cut(o); L.left -= cut(o); }
       // ما عليّ لصاحب أمانة: استلاف أو دين قائم له، ناقص ما رجّعته
-      if (o.type === 'borrow' || o.type === 'giveback' || (o.type === 'debt' && o.dir === 'out' && o.owner)) (owe[o.owner] || (owe[o.owner] = two()))[o.cur] += o.type === 'giveback' ? -o.amt : o.amt;
+      if (o.type === 'borrow' || o.type === 'giveback' || (o.type === 'debt' && o.dir === 'out' && o.owner)) (owe[o.owner] || (owe[o.owner] = two()))[o.type === 'giveback' ? o.cur2 || o.cur : o.cur] += o.type === 'giveback' ? -cut(o) : o.amt;
     });
     return { bal, owe, loans, by };
   };
@@ -114,7 +117,7 @@
   };
   M.goldSum = () => { const r = {}; live(M.data.gold).forEach((g) => { const k = g.place + '|' + g.k; r[k] = (r[k] || 0) + (g.kind === 'in' ? g.mg : -g.mg); }); return r; };
 
-  M.problem = () => {
+  M.problem = (was, whole) => {
     const d = M.data, ids = new Set(live(d.people).map((p) => p.id)); ids.add('me');
     for (const o of live(d.ops)) {
       if (!pos(o.amt) || !isDay(o.date)) return 'اكتبي مبلغاً صحيحاً وتاريخاً';
@@ -130,11 +133,11 @@
     for (const o of live(d.ops)) if (o.type === 'collect' || o.type === 'settle') {
       const l = s.by[o.debt];
       if (!l || l.dir !== (o.type === 'collect' ? 'in' : 'out')) return 'هذا الدين إله دفعات. الدين ودفعاته لازم يكونوا مع بعض: احذفي الدفعات أولاً، أو رجّعي الدين';
-      if (l.op.cur !== o.cur) return 'الدفعة لازم تكون بعملة الدين';
+      if (l.op.cur !== (o.cur2 || o.cur)) return 'الدفعة لازم تكون بعملة الدين';
       if (l.left < 0) return 'مجموع الدفعات أكبر من الدين';
     }
     for (const k in s.owe) for (const c in CUR) if (s.owe[k][c] < 0) return 'المبلغ أكبر من اللي استلفتيه من ' + M.name(k);
-    for (const k in s.bal) if (k !== 'me') for (const p in PLACES) for (const c in CUR) if (s.bal[k][p][c] < 0) return `مال ${M.name(k)} في ${PLACES[p]} ما بيكفي (${CUR[c]})`;
+    for (const k in s.bal) if (k !== 'me') for (const p in PLACES) for (const c in CUR) if (s.bal[k][p][c] < 0 && !whole && !(was && was[k] && s.bal[k][p][c] >= was[k][p][c])) return `مال ${M.name(k)} في ${PLACES[p]} ما بيكفي (${CUR[c]})`;
     const g = M.goldSum(); for (const k in g) if (g[k] < 0) return 'ما في هالقد ذهب بهذا المكان والعيار';
     return null;
   };
@@ -169,6 +172,41 @@
     return /^\d+(\.\d+)?$/.test(t) ? +t : null;
   };
   M.cents = (s) => { const n = M.num(s); return n === null ? null : amt(Math.round(n * 100)); };
+
+  /* تحويل نسخة «حساباتي» (الإصدار 2) إلى بيانات المال هنا. يرمي خطأ إذا لم تنتقل كاملة */
+  const CAT = { c_food: 'food', c_transport: 'move', c_bills: 'bills', c_home: 'home', c_health: 'health', c_clothes: 'wear', c_subs: 'subs', c_gifts: 'gift', c_other_exp: 'other', c_design: 'work', c_gift_in: 'gift', c_other_inc: 'other' };
+  const KIND = { expense: 'expense', income: 'income', transfer: 'move', exchange: 'fx', deposit: 'deposit', withdraw: 'withdraw', borrow: 'borrow', repay: 'giveback', lend: 'lend', collect: 'collect', opening: 'open', debt_open: 'debt' };
+  M.fromHesabati = (h) => {
+    if (!h || h.app !== 'hesabati' || !['transactions', 'accounts', 'categories'].every((k) => Array.isArray(h[k]))) throw new Error('bad');
+    const T = h.transactions, gold = h.gold || [], subs = h.subscriptions || [], b = blank(), meta = (x) => ({ id: x.id, at: x.createdAt || 0, del: !!x.deleted });
+    const cat = (id) => (has(CAT, id) ? CAT[id] : id || 'other'), src = {}, left = {};
+    T.forEach((t) => { src[t.id] = t; left[t.id] = t.amount; });
+    b.people = h.accounts.map((a) => Object.assign(meta(a), { name: a.name }));
+    b.ops = T.slice().sort((x, y) => (x.date === y.date ? (x.createdAt || 0) - (y.createdAt || 0) : x.date < y.date ? -1 : 1)).map((t) => {
+      const o = Object.assign(M.op({}), meta(t), { type: has(KIND, t.type) ? KIND[t.type] : '', date: t.date, amt: t.amount, cur: t.currency, place: t.place || 'bank', note: t.note || '', owner: t.owner || 'me' });
+      if (t.type === 'expense' || t.type === 'income') { o.cat = cat(t.categoryId); if (t.subscriptionId) { o.sub = t.subscriptionId; o.note = [t.subName, t.note].filter(Boolean).join('، '); } }
+      if (t.type === 'transfer' || t.type === 'exchange') o.to = t.placeTo;
+      if (t.type === 'exchange') { o.cur2 = t.currencyTo; o.amt2 = t.amountTo; }
+      if (/^(deposit|withdraw|borrow|repay)$/.test(t.type)) o.owner = t.accountId;
+      if (t.type === 'lend' || t.type === 'debt_open') o.who = String(t.person || '').trim().replace(/\s+/g, ' ');
+      if (t.type === 'debt_open') { o.dir = t.debtKind === 'payable' ? 'out' : 'in'; if (o.dir === 'out') o.owner = t.accountId; }
+      if (t.type === 'repay' || t.type === 'collect') {
+        const d = src[t.debtId]; if (!d) throw new Error('debt');
+        let n = t.currency === d.currency ? t.amount : Math.round(t.currency === 'USD' ? t.amount * t.rate : t.amount / t.rate);
+        if (!t.deleted) { if (n === left[d.id] + 1) n--; left[d.id] -= n; } // «حساباتي» يسمح بفرق تقريب أغورة واحدة
+        if (n !== t.amount || t.currency !== d.currency) { o.amt2 = n; o.cur2 = d.currency; }
+        if (t.type === 'collect') { o.debt = d.id; o.owner = null; }
+      }
+      return o;
+    });
+    b.subs = subs.map((s) => Object.assign(meta(s), { name: s.name, amt: s.amount, cur: s.currency, place: s.place, every: s.months, next: s.nextDate, off: s.status === 'cancelled' }));
+    b.gold = gold.map((g) => Object.assign(meta(g), { kind: g.kind, mg: g.mg, k: g.karat, place: ((h.goldPlaces || []).find((p) => p.id === g.placeId) || { name: 'غير محدد' }).name.replace(/\|/g, ' '), date: g.date, usd: g.costUSD, aed: g.costAED, note: g.note || '' }));
+    const list = (k) => h.categories.filter((c) => c.kind === k).sort((x, y) => (x.order || 0) - (y.order || 0)).map((c) => ({ id: cat(c.id), t: c.name })).sort((x, y) => (x.id === 'other') - (y.id === 'other'));
+    b.cats = { out: list('expense'), in: list('income') }; b.rate = h.settings && h.settings.rate;
+    const r = clean(b);
+    if (r.ops.length !== T.length || r.people.length !== h.accounts.length || r.gold.length !== gold.length || r.subs.length !== subs.length) throw new Error('lost');
+    return r;
+  };
 
   root.Money = M;
   if (typeof module !== 'undefined') module.exports = M;
