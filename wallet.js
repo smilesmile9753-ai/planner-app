@@ -131,9 +131,9 @@
     sheet.on = { ok: (f) => { const n = f.note.value.trim(), t = f.date.value; if (!t) return false; edit((x) => { x.note = n; x.date = t; }, 'انحفظ التعديل'); }, del: () => edit((x) => { x.del = true; }, 'انتقلت للمحذوفات') };
   };
 
-  const opRow = (o, s) => {
-    const P = M.PLACES, l = s.by[o.debt], c = o.cur, own = o.owner && o.owner !== 'me' ? M.name(o.owner) : '';
-    const minus = /^(expense|withdraw|lend|settle|giveback)$/.test(o.type), plus = /^(income|deposit|open|collect|borrow)$/.test(o.type);
+  const opRow = (o, s, mine) => {
+    const P = M.PLACES, l = s.by[o.debt], c = o.cur, own = !mine && o.owner && o.owner !== 'me' ? M.name(o.owner) : '';
+    const flat = mine && /^(borrow|giveback)$/.test(o.type), minus = !flat && /^(expense|withdraw|lend|settle|giveback)$/.test(o.type), plus = !flat && /^(income|deposit|open|collect|borrow)$/.test(o.type);
     const title = o.type === 'expense' || o.type === 'income' ? esc(o.note || M.cat(o.type === 'expense' ? 'out' : 'in', o.cat)) : M.TYPES[o.type].t + (o.who || (l && l.who) || own ? '، ' + esc(o.who || (l && l.who) || own) : '');
     const sub = [o.type === 'move' ? `من ${P[o.place]} إلى ${P[o.to]}` : o.type === 'debt' ? (o.dir === 'in' ? 'إلي' : 'عليّ') : P[o.type === 'fx' && c === 'USD' ? o.to : o.place], when(o.date)].join('، ');
     const val = o.type === 'fx' ? m(-o.amt, c) + m(o.amt2, o.cur2, true) : m(minus ? -o.amt : o.amt, c, plus);
@@ -166,13 +166,23 @@ ${M.due(U.now).map(subRow).join('')}
   V['m-ops'] = guard(() => { const s = M.state(), L = M.ops(), n = U.opsN || 60; return `${plain('العمليات', 'money')}<section class="g box">${L.slice(0, n).map((o) => opRow(o, s)).join('')}</section>${L.length > n ? btn('mmore', 'أقدم', 'back') : ''}`; });
   A.mmore = () => { U.opsN = (U.opsN || 60) + 60; render(); };
 
+  // قائمة أسماء، والضغط على الاسم يفتح صفحته مثل «حساباتي»
   V['m-people'] = guard(() => {
-    const s = M.state(), L = M.people();
-    return `${plain('حسابات الآخرين', 'money')}<p class="s" style="padding:0 6px">مال أشخاص ماسكتيه إلهم. ما بينحسب من أموالك.</p>${L.map((p) => {
-      const x = M.person(p.id, s), two = (o) => o.USD || o.ILS;
-      return `<section class="g box" style="padding-bottom:12px"><div class="row"><h2 class="h">${esc(p.name)}</h2>${btn('person', 'تعديل', 'link', `data-id="${esc(p.id)}"`)}</div><div class="row"><span>حقه الكامل</span><b style="font-weight:600">${line(x.full)}</b></div><p class="s">عندي: ${line(x.held)}${x.bal.jawwal.ILS ? `، منها ${m(x.bal.jawwal.ILS, 'ILS')} في جوال باي` : ''}</p>${two(x.owe) ? `<p class="s">استلفت من ماله: ${line(x.owe)}</p>` : ''}${two(x.lent) ? `<p class="s">أقرضت من ماله: ${line(x.lent)}</p>` : ''}<div class="chips" style="padding-top:10px">${[['deposit', 'إيداع'], ['withdraw', 'سحب'], ['borrow', 'استلفت'], ...(two(x.owe) ? [['giveback', 'رجّعت']] : [])].map(([k, t]) => btn('mop', t, 'pill', `data-k="${k}" data-o="${esc(p.id)}"`)).join('')}</div></section>`;
-    }).join('')}${btn('person', 'حساب جديد', 'cta')}`;
+    const s = M.state(), L = M.people().map((p) => ({ p, x: M.person(p.id, s) })), all = { USD: 0, ILS: 0 }, held = { USD: 0, ILS: 0 };
+    L.forEach(({ x }) => ['USD', 'ILS'].forEach((c) => { all[c] += x.full[c]; held[c] += x.held[c]; }));
+    return `${plain('حسابات الآخرين', 'money')}${L.length ? `<section class="g box" style="padding-bottom:14px"><div class="row"><b style="font-weight:600">حقوقهم الكاملة</b><b style="font-weight:600">${line(all)}</b></div><div class="row s"><span>منها محفوظ عندي</span><span>${line(held)}</span></div></section><section class="g box">${L.map(({ p, x }, i) => btn('mperson', `<span class="t ${['vi', 'bl', 'pi', 'am'][i % 4]} ava" aria-hidden="true">${esc([...p.name.trim()][0] || '؟')}</span><span class="grow"><b style="font-weight:600;font-size:16px">${esc(p.name)}</b>${x.owe.USD || x.owe.ILS ? `<br><span class="s">دين عليّ: ${line(x.owe)}</span>` : ''}</span><span class="v">${pair(x.full)}</span>${I('next', 16, 2)}`, 'li', `data-id="${esc(p.id)}"`)).join('')}</section>` : '<p class="s" style="padding:0 6px">مال أشخاص ماسكتيه إلهم، وما بينحسب من أموالك. أضيفي أول حساب.</p>'}${btn('person', 'حساب جديد', 'cta')}`;
   });
+  A.mperson = (d) => { U.pid = d.id; go('m-person'); };
+  V['m-person'] = guard(() => {
+    const p = M.people().find((x) => x.id === U.pid); if (!p) { U.view = 'm-people'; return V['m-people'](); }
+    const s = M.state(), x = M.person(p.id, s), L = M.ops().filter((o) => o.owner === p.id || (s.by[o.debt] && s.by[o.debt].owner === p.id)), n = U.opsN || 60;
+    const row = (k, o) => `<div class="row" style="min-height:38px"><span>${k}</span><b style="font-weight:600">${line(o)}</b></div>`;
+    return `${plain(esc(p.name), 'm-people')}<section class="net"><h2 style="font-size:14px;font-weight:500">الحق الكامل</h2><div class="big">${m(x.full.USD, 'USD')}${m(x.full.ILS, 'ILS')}</div></section>
+<section class="g box">${row('محفوظ عندي', x.held)}${x.bal.jawwal.ILS ? `<p class="s">منها ${m(x.bal.jawwal.ILS, 'ILS')} في جوال باي</p>` : ''}${row('دين عليّ', x.owe)}${row('مُقرض من هذا الحساب', x.lent)}</section>
+<div class="four">${[['deposit', 'إيداع', 'into', 'bl'], ['withdraw', 'سحب', 'out', 'pi'], ['borrow', 'استلاف', 'swap', 'am'], ['giveback', 'إعادة', 'tick', 'vi']].map(([k, w, ic, c]) => btn('mpop', `<span class="t ${c}">${I(ic)}</span>${w}`, 'g', `data-k="${k}"`)).join('')}</div>
+<section class="g box"><h2 class="h">عمليات الحساب</h2>${L.slice(0, n).map((o) => opRow(o, s, true)).join('') || '<p class="s" style="padding:8px 0 10px">لسا ما في عمليات لهذا الحساب</p>'}</section>${L.length > n ? btn('mmore', 'أقدم', 'back') : ''}${btn('person', 'تعديل الاسم أو حذف الحساب', 'link', `data-id="${esc(p.id)}"`)}`;
+  });
+  A.mpop = (d) => { const w = M.person(U.pid, M.state()).owe; if (d.k === 'giveback' && !w.USD && !w.ILS) return say('ما عليكِ دين لهذا الحساب'); opForm(d.k, null, d.k === 'giveback' ? { owner: U.pid, cur: w.ILS ? 'ILS' : 'USD' } : { owner: U.pid }); };
   A.person = (d) => {
     const p = d.id ? M.find('people', d.id) : null;
     open(`${top(p ? 'تعديل الحساب' : 'حساب جديد')}${field('الاسم', `<input name="name" required maxlength="60" value="${p ? esc(p.name) : ''}">`)}${ERR}<button class="cta" value="ok">حفظ</button>${p ? '<button type="button" class="link danger" data-x="del">حذف الحساب</button>' : ''}`);
