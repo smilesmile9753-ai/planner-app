@@ -82,7 +82,7 @@
     return `${head(`${C.MONTHS[m - 1]} ${y}`, hs, 'الشهر')}${tabs()}${backToday()}<section class="g month" aria-label="أيام الشهر"><div class="wd" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<span>${C.DAYS[(i + W) % 7].slice(2)}</span>`).join('')}</div><div class="days">${lead ? `<span style="grid-column:span ${lead}"></span>` : ''}${Array.from({ length: n }, (_, i) => {
       const iso = C.make(y, m, i + 1), L = S.on(iso);
       return btn('sel', `<b>${i + 1}</b><small>${hij(iso).d}</small><span class="dots">${L.slice(0, 3).map((t) => `<i class="dot" style="--c:${color(t)}"></i>`).join('')}</span>`, 'day' + (iso === U.now ? ' now' : ''), `data-d="${iso}" aria-pressed="${iso === U.sel}" aria-label="${dayTitle(iso)}، ${L.length} مهام"`);
-    }).join('')}</div></section>${wide() ? '' : `${taskBox(U.sel, dayTitle(U.sel))}${btn('open', 'فتح اليوم كامل', 'back', `data-d="${U.sel}"`)}`}`;
+    }).join('')}</div></section>${App.monthGoals(U.sel.slice(0, 7))}${wide() ? '' : `${taskBox(U.sel, dayTitle(U.sel))}${btn('open', 'فتح اليوم كامل', 'back', `data-d="${U.sel}"`)}`}`;
   };
   V.year = () => {
     const y = C.parts(U.sel).y, W = S.data.set.week, avg = [], ha = hij(C.make(y, 1, 1)), hb = hij(C.make(y, 12, 31));

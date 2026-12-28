@@ -27,7 +27,7 @@
       icon: ICONS.includes(h.icon) ? h.icon : 'star', log: map(h.log, (x) => x === 'done' || x === 'rest'), at: +h.at || 0, del: !!h.del }));
     const list = (k, ok, fn) => { b[k] = (Array.isArray(d[k]) ? d[k] : []).filter((x) => x && x.id && ok(x)).map((x) => Object.assign({ id: str(x.id, 40), at: +x.at || 0, del: !!x.del }, fn(x))); };
     const num = (n) => (Number.isInteger(n) && n >= 0 && n < 1e6 ? n : 0);
-    list('goals', (g) => g.title, (g) => ({ title: str(g.title, 120), due: isDay(g.due) ? g.due : null, color: COL.includes(g.color) ? g.color : 'vi', icon: ICONS.includes(g.icon) || g.icon === 'goal' ? g.icon : 'goal', steps: (Array.isArray(g.steps) ? g.steps : []).filter((s) => s && s.t).map((s) => ({ t: str(s.t, 200), done: !!s.done })) }));
+    list('goals', (g) => g.title, (g) => ({ title: str(g.title, 120), due: isDay(g.due) ? g.due : null, month: /^\d{4}-(0[1-9]|1[0-2])$/.test(g.month) ? g.month : null, fin: !!g.fin, color: COL.includes(g.color) ? g.color : 'vi', icon: ICONS.includes(g.icon) || g.icon === 'goal' ? g.icon : 'goal', steps: (Array.isArray(g.steps) ? g.steps : []).filter((s) => s && s.t).map((s) => ({ t: str(s.t, 200), done: !!s.done })) }));
     list('focus', (f) => isDay(f.date) && num(f.min) > 0, (f) => ({ date: f.date, min: num(f.min), label: str(f.label, 80) }));
     b.set = { hijri: [-1, 0, 1].includes(s.hijri) ? s.hijri : 0, week: [0, 1, 6].includes(s.week) ? s.week : 0 };
     return b;
@@ -52,7 +52,7 @@
   S.put = (k, x) => { const y = Object.assign({}, x, { id: id(), at: Date.now(), del: false }); if (k === 'goals') y.color = COL[S.all(k).length % 4]; if (k === 'goals') { const g = guess(x.title); y.icon = g === 'star' ? 'goal' : g; } S.data[k].push(y); return y; };
   S.all = (k) => S.data[k].filter((x) => !x.del);
   S.get = (k, i) => S.all(k).find((x) => x.id === i);
-  const guess = (t) => (/[أا]?مشي|رياض|ركض|تمر/.test(t) ? 'walk' : /قر[أا]|قراي|كتاب|حفظ|ورد/.test(t) ? 'book' : /[إا]نجليزي|لغة|تعلم/.test(t) ? 'chat' : /كتب|رسم|تصميم/.test(t) ? 'pen' : /شرب|مي|ماء/.test(t) ? 'cup' : 'star');
+  const guess = (t) => (/[أا]?مشي|رياض|ركض|تمر/.test(t) ? 'walk' : /قر[أا]|قراي|كتاب|حفظ|ورد/.test(t) ? 'book' : /[إا]نجليزي|لغة|تعلم/.test(t) ? 'chat' : /كتب|رسم|تصميم|تصاميم/.test(t) ? 'pen' : /شرب|(^|\s)(ال)?مي(\s|$)|ماء/.test(t) ? 'cup' : 'star');
   S.touch = (x) => { x.at = Date.now(); };
   S.tasks = () => S.data.tasks.filter((t) => !t.del);
   S.habits = () => S.data.habits.filter((h) => !h.del);

@@ -146,6 +146,7 @@ bdi{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .four button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px 12px;font-size:14px;font-weight:500}
 .ava{font-size:19px;font-weight:600}
+.g.tabs.duo{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lockbox{max-width:360px;width:100%;margin:6vh auto 0;padding:24px 20px;text-align:center}
 .lockbox .t{margin:0 auto}.lockbox .field input{text-align:center;font-size:22px;letter-spacing:.3em}
 dialog .two2{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px;align-items:end}
