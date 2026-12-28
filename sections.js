@@ -10,8 +10,15 @@
   const full = (g) => (g.steps.length ? g.steps.every((s) => s.done) : !!g.fin);
   // خطوة الهدف كمهمة: الخطوة تُعرف بنصها، والنص الفارغ يعني الهدف كله
   const linked = (g, st) => S.tasks().filter((t) => t.gid === g.id && t.gs === st && !t.repeat);
-  const toDay = (g, st, i) => (linked(g, st).some((t) => t.date === U.now) ? '<span class="s">بمهام اليوم</span>' : btn('gtoday', 'لليوم', 'pill', `data-id="${esc(g.id)}" data-i="${i}" aria-label="أضيفي ${esc(st || g.title)} لمهام اليوم"`));
-  A.gtoday = (d) => { const g = S.get('goals', d.id), st = +d.i < 0 ? '' : g.steps[+d.i].t, old = linked(g, st).find((t) => !t.done[t.date]); change(() => { if (old) { old.date = U.now; S.touch(old); } else S.addTask({ title: st || g.title, date: U.now, gid: g.id, gs: st }); }, 'انضافت لمهام اليوم'); };
+  const open1 = (g, st) => linked(g, st).find((x) => !x.done[x.date]);
+  const short = (iso) => (iso === U.now ? 'اليوم' : iso === C.add(U.now, 1) ? 'بكرا' : C.parts(iso).d + ' ' + C.MONTHS[C.parts(iso).m - 1]);
+  const toDay = (g, st, i) => { const x = open1(g, st); return btn('gday', x ? short(x.date) : 'حددي يوم', 'pill' + (x ? ' dark' : ''), `data-id="${esc(g.id)}" data-i="${i}" aria-label="${x ? 'تغيير يوم' : 'تحديد يوم'} ${esc(st || g.title)}"`); };
+  A.gday = (d) => {
+    const g = S.get('goals', d.id), st = +d.i < 0 ? '' : g.steps[+d.i].t, x = open1(g, st);
+    const put = (iso) => change(() => { if (x) { x.date = iso; S.touch(x); } else S.addTask({ title: st || g.title, date: iso, gid: g.id, gs: st }); }, 'انضافت لمهام ' + when(iso));
+    open(`${top('لأي يوم؟')}<p>${esc(st || g.title)}</p><div class="chips">${[[0, 'اليوم'], [1, 'بكرا'], [2, 'بعد بكرا']].map(([n, w]) => { const iso = C.add(U.now, n); return `<button type="button" class="pill" data-x="d:${iso}" aria-pressed="${!!x && x.date === iso}">${w}</button>`; }).join('')}</div>${field('أو يوم ثاني', `<input name="date" type="date" required min="${U.now}" value="${x && x.date >= U.now ? x.date : ''}">`)}<button class="cta" value="ok">حفظ</button>${x ? '<button type="button" class="link danger" data-x="off">شيليها من المهام</button>' : ''}`);
+    sheet.on = { d: put, ok: (f) => { if (!f.date.value) return false; put(f.date.value); }, off: () => change(() => { x.del = true; S.touch(x); }, 'انشالت من المهام') };
+  };
   // إنجاز المهمة يعلّم خطوتها، وإنجاز الخطوة يعلّم مهمتها
   X.goalDone = (t, on) => { const g = t.gid && !t.repeat && S.get('goals', t.gid); if (!g) return ''; if (t.gs) { const s = g.steps.find((x) => x.t === t.gs && x.done !== on); if (!s) return ''; s.done = on; } else g.fin = on; S.touch(g); return on ? (full(g) ? 'خلصتِ هدف: ' + g.title : 'زادت نسبة هدف: ' + g.title) : ''; };
   const back = (g, st, on) => linked(g, st).forEach((t) => { if (!!t.done[t.date] === on) return; if (on) t.done[t.date] = true; else delete t.done[t.date]; S.touch(t); });
