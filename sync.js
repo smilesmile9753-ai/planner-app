@@ -163,5 +163,12 @@
     addEventListener('storage', (e) => { if (e.key === DATA || e.key === KEY) { if (localStorage.getItem(DATA)) S.load(); load(); show(); } });
     plan(300);
   };
-  root.Sync = { box, start, sync, merge, state: () => ({ cfg, err, run }) };
+  // طلب لخدمات أخرى على نفس الخدمة، مثل محادثة الأهداف، بإذن مساحة المزامنة
+  const post = async (path, body) => {
+    if (!cfg) throw fail('off'); const k = await keys(cfg.secret), stop = new AbortController(), t = setTimeout(() => stop.abort(), 90000); let r, j;
+    try { r = await fetch(cfg.url + path, { method: 'POST', signal: stop.signal, cache: 'no-store', headers: { Authorization: 'Bearer ' + k.id, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); j = await r.json().catch(() => null); } catch (e) { throw fail('net'); } finally { clearTimeout(t); }
+    if (r.ok && j) return j;
+    throw fail(!j ? 'server' : j.error === 'path' || j.error === 'method' ? 'old' : j.error);
+  };
+  root.Sync = { box, start, sync, merge, post, state: () => ({ cfg, err, run }) };
 })(typeof window !== 'undefined' ? window : globalThis);
