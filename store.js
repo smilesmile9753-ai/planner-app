@@ -77,6 +77,13 @@
   S.habitsOn = (iso) => S.habits().filter((h) => iso >= h.from && P.hits(h.repeat, iso));
   // مهام لمرة واحدة فاتت خلال آخر أسبوعين
   S.late = (today) => { const from = C.add(today, -14); return S.tasks().filter((t) => !t.repeat && t.date < today && t.date >= from && !t.done[t.date]); };
+  // مهام الشهر: كل يوم تتكرر فيه المهمة يُحسب مهمة. العادات لا تدخل
+  S.monthTasks = (ym) => {
+    const y = +ym.slice(0, 4), m = +ym.slice(5); let all = 0, done = 0;
+    for (let i = 1; i <= C.daysIn(y, m); i++) { const iso = C.make(y, m, i); S.on(iso).forEach((t) => { all++; if (t.done[iso]) done++; }); }
+    // لا نعرض 100% وما زال في مهمة باقية
+    return { all, done, left: all - done, pct: !all ? 0 : done === all ? 100 : Math.min(99, Math.round(done / all * 100)) };
+  };
   // نسبة إنجاز اليوم، أو null إذا لم يكن فيه شيء
   S.score = (iso) => {
     let all = 0, ok = 0;

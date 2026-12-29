@@ -36,20 +36,28 @@
     const d = !!t.done[iso];
     return `<div class="task${d ? ' done' : ''}" data-k="${esc(t.id)}" style="--c:${color(t)}">${btn('done', `<span>${I('tick', 15, 3)}</span>`, 'chk', `data-id="${esc(t.id)}" data-d="${iso}" aria-pressed="${d}" aria-label="تم: ${esc(t.title)}"`)}${btn('edit', `<span class="grow">${esc(t.title)}</span>${t.gid ? `<span class="s" style="display:flex" title="من أهدافك">${I('goal', 16)}</span>` : ''}${t.repeat ? `<span class="s" style="display:flex" title="تتكرر">${I('repeat', 16)}</span>` : ''}<span class="s">${S.when(t)}</span>`, 'open', `data-id="${esc(t.id)}" data-d="${iso}"`)}</div>`;
   };
-  const taskBox = (iso, title) => {
+  const taskBox = (iso, title, add) => {
     const L = S.on(iso), n = L.filter((t) => t.done[iso]).length;
-    return `<section class="g box"><div class="row"><h2 class="h">${title}</h2>${L.length ? `<span class="s">${n} من ${L.length}</span>` : ''}</div>${L.length ? `<div data-sort="day" data-d="${iso}">${L.map((t) => taskRow(t, iso)).join('')}</div>` : '<p class="s" style="padding:8px 0 10px">ما في مهام بهاليوم</p>'}</section>`;
+    return `<section class="g box"><div class="row"><h2 class="h">${title}</h2>${L.length ? `<span class="s">${n} من ${L.length}</span>` : ''}</div>${L.length ? `<div data-sort="day" data-d="${iso}">${L.map((t) => taskRow(t, iso)).join('')}</div>` : '<p class="s" style="padding:8px 0 10px">ما في مهام بهاليوم</p>'}${add ? quick() : ''}</section>`;
   };
-  const hero = () => {
-    let best = null;
+  // بطاقة الترحيب: التحية والتاريخ، وتحتها أقرب موعد
+  const welcome = (arrows) => {
+    let best = null; const p = C.parts(U.now), h = hij(U.now), hr = new Date().getHours();
     for (let i = 0; i < 14 && !best; i++) {
       const iso = C.add(U.now, i);
       best = S.on(iso).filter((t) => !t.done[iso] && (i ? t.important || t.time : S.minute(t) < 9999 && S.minute(t) >= nowMin())).map((t) => ({ t, iso }))[0];
     }
-    if (!best) return '';
-    const g = C.diff(U.now, best.iso), w = S.when(best.t);
-    return btn('edit', `${SCENE}<span class="in"><span>الجاي، ${g === 0 ? 'اليوم' : g === 1 ? 'بكرا' : dayTitle(best.iso)}${w ? '، ' + w : ''}</span><b>${esc(best.t.title)}</b></span>`, 'hero', `data-id="${esc(best.t.id)}" data-d="${best.iso}"`);
+    const g = best && C.diff(U.now, best.iso), w = best && S.when(best.t);
+    return `<header class="hero">${SCENE}<div class="in"><div class="row"><span class="hi">${hr >= 4 && hr < 12 ? 'صباح الخير' : 'مساء الخير'}</span>${arrows ? `<div class="arrows">${btn('step', I('prev', 18, 2), 'r', 'data-n="-1" aria-label="اليوم السابق"')}${btn('step', I('next', 18, 2), 'r', 'data-n="1" aria-label="اليوم التالي"')}</div>` : ''}</div>${btn('jump', `<h1>${dayTitle(U.now)}</h1><span>${p.y}، الموافق ${h.d} ${h.name} ${h.y}</span>`, 'ttl', 'aria-haspopup="dialog"')}${best ? btn('edit', `<span class="grow">الجاي: ${esc(best.t.title)}</span><span>${[g === 0 ? 'اليوم' : g === 1 ? 'بكرا' : dayTitle(best.iso), w].filter(Boolean).join('، ')}</span>`, 'soon', `data-id="${esc(best.t.id)}" data-d="${best.iso}"`) : ''}</div></header>`;
   };
+  // إنجاز الشهر: المكتملة ÷ كل مهام الشهر
+  let lastPct = null;
+  const monthCard = (ym) => {
+    const x = S.monthTasks(ym), name = C.MONTHS[+ym.slice(5) - 1];
+    return `<section class="g box mon"><div class="row"><h2 class="h">إنجاز ${name}</h2><b class="pc1">${x.pct}%</b></div><div class="track" role="progressbar" aria-label="إنجاز مهام ${name}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x.pct}"><i data-pct="${x.pct}" style="width:${x.pct}%"></i></div>${x.all ? `<div class="duo2"><div><b>${x.left}</b><span>مهام متبقية</span></div><div><b>${x.done}</b><span>مكتملة من ${x.all}</span></div></div>` : '<p class="s" style="padding:10px 0 8px">ما في مهام بهالشهر لسا. أول مهمة بتضيفيها بتبدأ الحساب.</p>'}</section>`;
+  };
+  // الشريط يتحرك من النسبة السابقة إلى الجديدة
+  const slide = () => { const i = app.querySelector('[data-pct]'); if (!i) return; const v = +i.dataset.pct; if (lastPct !== null && lastPct !== v && i.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) i.animate([{ width: lastPct + '%' }, { width: v + '%' }], { duration: 450, easing: 'ease-out' }); lastPct = v; };
   const late = () => {
     const L = S.late(U.now);
     if (!L.length) return '';
@@ -63,11 +71,11 @@
     }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}${iso === U.now ? App.focusTile() : ''}</div></section>`;
   };
   const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="شو بدك تضيفي؟" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
-  const dayBlocks = (iso, title, goals) => `${quick()}${iso === U.now ? hero() + late() : ''}${taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}`;
+  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + monthCard(iso.slice(0, 7)) + late() : quick() + taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}`;
 
   /* العروض */
   const V = {};
-  V.day = () => { const p = C.parts(U.sel), h = hij(U.sel); return `${head(dayTitle(U.sel), `${p.y}، الموافق ${h.d} ${h.name} ${h.y}`, 'اليوم')}${tabs()}${backToday()}${dayBlocks(U.sel, 'المهام', true)}`; };
+  V.day = () => { if (U.sel === U.now) return `${welcome(true)}${tabs()}${dayBlocks(U.sel, '', true)}`; const p = C.parts(U.sel), h = hij(U.sel); return `${head(dayTitle(U.sel), `${p.y}، الموافق ${h.d} ${h.name} ${h.y}`, 'اليوم')}${tabs()}${backToday()}${dayBlocks(U.sel, 'المهام', true)}`; };
   V.week = () => {
     const a = C.weekStart(U.sel, S.data.set.week), b = C.add(a, 6), pa = C.parts(a), pb = C.parts(b), ha = hij(a), hb = hij(b);
     const t = pa.m === pb.m ? `${pa.d} – ${pb.d} ${C.MONTHS[pb.m - 1]}` : `${pa.d} ${C.MONTHS[pa.m - 1]} – ${pb.d} ${C.MONTHS[pb.m - 1]}`;
@@ -159,7 +167,8 @@ ${window.Sync.box()}`;
    
     const f = document.activeElement, key = f && app.contains(f) ? { id: f.id, a: f.dataset.a, attrs: ['id', 'd', 'v', 'n', 'm', 'i', 'k', 'pm'].map((k) => f.dataset[k]) } : null;
     const w = wide(), c = isCal(), v = cal();
-    app.innerHTML = `<div class="shell${c ? '' : ' solo'}"><nav class="g side" aria-label="الأقسام">${btn('go', I('plus', 20, 2.2) + 'إضافة', 'cta', 'data-v="add"')}${NAV.map((x) => navBtn(x, '')).join('')}<span class="sp"></span>${btn('go', I('gear') + 'الإعدادات', '', `data-v="settings" ${U.view === 'settings' ? 'aria-current="page"' : ''}`)}</nav><main class="col">${V[v]()}</main>${w && c ? `<aside class="col" aria-label="اليوم المختار">${dayBlocks(U.sel, dayTitle(U.sel))}</aside>` : ''}</div><nav class="bar" aria-label="الأقسام"><div>${navBtn(NAV[0], 'nav')}${navBtn(NAV[1], 'nav')}${btn('go', I('plus', 26, 2.2), 't vi plus', 'data-v="add" aria-label="إضافة"')}${NAV.slice(2).map((x) => navBtn(x, 'nav')).join('')}</div></nav>`;
+    app.innerHTML = `<div class="shell${c ? '' : ' solo'}"><nav class="g side" aria-label="الأقسام">${btn('go', I('plus', 20, 2.2) + 'إضافة', 'cta', 'data-v="add"')}${NAV.map((x) => navBtn(x, '')).join('')}<span class="sp"></span>${btn('go', I('gear') + 'الإعدادات', '', `data-v="settings" ${U.view === 'settings' ? 'aria-current="page"' : ''}`)}</nav><main class="col">${V[v]()}</main>${w && c ? `<aside class="col" aria-label="اليوم المختار">${U.sel === U.now ? welcome(false) : ''}${dayBlocks(U.sel, dayTitle(U.sel))}</aside>` : ''}</div><nav class="bar" aria-label="الأقسام"><div>${navBtn(NAV[0], 'nav')}${navBtn(NAV[1], 'nav')}${btn('go', I('plus', 26, 2.2), 't vi plus', 'data-v="add" aria-label="إضافة"')}${NAV.slice(2).map((x) => navBtn(x, 'nav')).join('')}</div></nav>`;
+    slide();
     if (key) {
       const el = key.id ? document.getElementById(key.id) : [...app.querySelectorAll(`[data-a="${key.a}"]`)].find((e) => ['id', 'd', 'v', 'n', 'm', 'i', 'k', 'pm'].every((k, i) => e.dataset[k] === key.attrs[i]));
       if (el) el.focus({ preventScroll: true });
