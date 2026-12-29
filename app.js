@@ -7,7 +7,7 @@
     cal: 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8', goal: 'M6 21V4M6 5h12l-3 4 3 4H6', wallet: 'M4 7h16v12H4zM4 7l11-3v3M20 11h-5v4h5',
     book: 'M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13', plus: 'M12 5v14M5 12h14', next: 'M15 5l-7 7 7 7', prev: 'M9 5l7 7-7 7', tick: 'M5 12.5l4.5 4.5L19 7.5',
     walk: 'M13 4.5a1 1 0 1 0 .01 0M9 21l2.5-6 3 2.5V21M7 12l2-3.5 4-.5 1.5 3 3 1.5M12.5 8l-1.5 7', chat: 'M4 5h16v11H11l-4 4v-4H4zM8 9.5h8M8 12.5h5', pen: 'M5 19l1-4L16 5l3 3L9 18z',
-    cup: 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.500a2.250 2.250 0 0 1 0 4.500H16', star: 'M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z',
+    cup: 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.500a2.250 2.250 0 0 1 0 4.500H16', moon: 'M19 14.500A8 8 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500z', star: 'M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z',
     gear: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3M15 5v4M9 10v4M15 15v4', repeat: 'M5 11V9a3 3 0 0 1 3-3h10M15 3l3 3-3 3M19 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3',
     bank: 'M4 10l8-5 8 5zM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16', phone: 'M8 3h8a1.500 1.500 0 0 1 1.500 1.500v15A1.500 1.500 0 0 1 16 21H8a1.500 1.500 0 0 1-1.500-1.500v-15A1.500 1.500 0 0 1 8 3zM11 18h2', people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.500 19a5.500 5.500 0 0 1 11 0M16 5.500a3 3 0 0 1 0 5.500M17 14a5.500 5.500 0 0 1 3.500 5',
     into: 'M12 4v11M7 10.500l5 5 5-5M5 20h14', out: 'M12 16V5M7 9.500l5-5 5 5M5 20h14', gold: 'M7 10h10l3 8H4zM9 6h6l2 4H7z', swap: 'M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', bulb: 'M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 0-3.500 10.900c.6.5.9 1.100.9 1.800v1.300h5.200v-1.300c0-.7.3-1.300.9-1.800A6 6 0 0 0 12 3.500z', bars: 'M5 20V11M12 20V5M19 20v-6', bin: 'M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13'
@@ -34,7 +34,7 @@
 
   const taskRow = (t, iso) => {
     const d = !!t.done[iso];
-    return `<div class="task${d ? ' done' : ''}" data-k="${esc(t.id)}" style="--c:${color(t)}">${btn('done', `<span>${I('tick', 15, 3)}</span>`, 'chk', `data-id="${esc(t.id)}" data-d="${iso}" aria-pressed="${d}" aria-label="تم: ${esc(t.title)}"`)}${btn('edit', `<span class="grow">${esc(t.title)}</span>${t.gid ? `<span class="s" style="display:flex" title="من أهدافك">${I('goal', 16)}</span>` : ''}${t.repeat ? `<span class="s" style="display:flex" title="تتكرر">${I('repeat', 16)}</span>` : ''}<span class="s">${S.when(t)}</span>`, 'open', `data-id="${esc(t.id)}" data-d="${iso}"`)}</div>`;
+    return `<div class="task${d ? ' done' : ''}" data-k="${esc(t.id)}" style="--c:${color(t)}">${btn('done', `<span>${I('tick', 15, 3)}</span>`, 'chk', `data-id="${esc(t.id)}" data-d="${iso}" aria-pressed="${d}" aria-label="تم: ${esc(t.title)}"`)}${btn('edit', `<span class="grow"><span class="tx">${esc(t.title)}</span></span>${t.gid ? `<span class="s" style="display:flex" title="من أهدافك">${I('goal', 16)}</span>` : ''}${t.repeat ? `<span class="s" style="display:flex" title="تتكرر">${I('repeat', 16)}</span>` : ''}<span class="s">${S.when(t)}</span>`, 'open', `data-id="${esc(t.id)}" data-d="${iso}"`)}</div>`;
   };
   const taskBox = (iso, title, add) => {
     const L = S.on(iso), n = L.filter((t) => t.done[iso]).length;
@@ -50,14 +50,6 @@
     const g = best && C.diff(U.now, best.iso), w = best && S.when(best.t);
     return `<header class="hero">${SCENE}<div class="in"><div class="row"><span class="hi">${hr >= 4 && hr < 12 ? 'صباح الخير' : 'مساء الخير'}</span>${arrows ? `<div class="arrows">${btn('step', I('prev', 18, 2), 'r', 'data-n="-1" aria-label="اليوم السابق"')}${btn('step', I('next', 18, 2), 'r', 'data-n="1" aria-label="اليوم التالي"')}</div>` : ''}</div>${btn('jump', `<h1>${dayTitle(U.now)}</h1><span>${p.y}، الموافق ${h.d} ${h.name} ${h.y}</span>`, 'ttl', 'aria-haspopup="dialog"')}${best ? btn('edit', `<span class="grow">الجاي: ${esc(best.t.title)}</span><span>${[g === 0 ? 'اليوم' : g === 1 ? 'بكرا' : dayTitle(best.iso), w].filter(Boolean).join('، ')}</span>`, 'soon', `data-id="${esc(best.t.id)}" data-d="${best.iso}"`) : ''}</div></header>`;
   };
-  // إنجاز الشهر: المكتملة ÷ كل مهام الشهر
-  let lastPct = null;
-  const monthCard = (ym) => {
-    const x = S.monthTasks(ym), name = C.MONTHS[+ym.slice(5) - 1];
-    return `<section class="g box mon"><div class="row"><h2 class="h">إنجاز ${name}</h2><b class="pc1">${x.pct}%</b></div><div class="track" role="progressbar" aria-label="إنجاز مهام ${name}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x.pct}"><i data-pct="${x.pct}" style="width:${x.pct}%"></i></div>${x.all ? `<div class="duo2"><div><b>${x.left}</b><span>مهام متبقية</span></div><div><b>${x.done}</b><span>مكتملة من ${x.all}</span></div></div>` : '<p class="s" style="padding:10px 0 8px">ما في مهام بهالشهر لسا. أول مهمة بتضيفيها بتبدأ الحساب.</p>'}</section>`;
-  };
-  // الشريط يتحرك من النسبة السابقة إلى الجديدة
-  const slide = () => { const i = app.querySelector('[data-pct]'); if (!i) return; const v = +i.dataset.pct; if (lastPct !== null && lastPct !== v && i.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) i.animate([{ width: lastPct + '%' }, { width: v + '%' }], { duration: 450, easing: 'ease-out' }); lastPct = v; };
   const habits = (iso) => {
     const L = S.habitsOn(iso).filter((h) => iso < U.now || !S.stopped(h)), future = iso > U.now;
     return `<section class="col" style="gap:8px"><div class="row" style="padding:0 4px"><h2 class="h">عاداتي</h2>${S.habits().length ? `<span>${btn('hopen', 'السجل', 'link', 'style="padding:0 10px"')}${btn('habits', 'تعديل', 'link', 'style="padding:0 10px"')}</span>` : ''}</div><div class="habits">${L.map((h) => {
@@ -66,7 +58,7 @@
     }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}${iso === U.now ? App.focusTile() : ''}</div></section>`;
   };
   const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="شو بدك تضيفي؟" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
-  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.mindRow() + monthCard(iso.slice(0, 7)) + App.late() : quick() + taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}`;
+  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.mindRow() + App.skyCard(iso.slice(0, 7)) + App.late() : quick() + taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}`;
 
   /* العروض */
   const V = {};
@@ -76,7 +68,7 @@
     const t = pa.m === pb.m ? `${pa.d} – ${pb.d} ${C.MONTHS[pb.m - 1]}` : `${pa.d} ${C.MONTHS[pa.m - 1]} – ${pb.d} ${C.MONTHS[pb.m - 1]}`;
     return `${head(t, `${pa.y === pb.y ? pb.y : pa.y + ' – ' + pb.y}، ${ha.d}${ha.m === hb.m ? '' : ' ' + ha.name} – ${hb.d} ${hb.name} ${hb.y}`, 'الأسبوع')}${tabs()}${backToday()}<section class="col" style="gap:10px" aria-label="أيام الأسبوع">${Array.from({ length: 7 }, (_, i) => {
       const iso = C.add(a, i), L = S.on(iso);
-      return btn('open', `<span class="num">${C.DAYS[C.dow(iso)].slice(2)}<b>${C.parts(iso).d}</b></span><span class="grow">${L.map((x) => `<span class="it"><i class="dot" style="--c:${color(x)};${x.done[iso] ? 'opacity:.4' : ''}"></i><span class="grow"${x.done[iso] ? ' style="color:#5D5880"' : ''}>${esc(x.title)}</span><span class="s">${S.when(x)}</span></span>`).join('') || '<span class="s">يوم فاضي</span>'}</span>`, 'g wk' + (iso === U.sel ? ' sel' : ''), `data-d="${iso}"`);
+      return btn('open', `<span class="num">${C.DAYS[C.dow(iso)].slice(2)}<b>${C.parts(iso).d}</b></span><span class="grow">${L.map((x) => `<span class="it"><i class="dot" style="--c:${color(x)};${x.done[iso] ? 'opacity:.4' : ''}"></i><span class="grow"${x.done[iso] ? ' style="color:#5D5880"' : ''}><span class="tx${x.done[iso] ? ' cut' : ''}">${esc(x.title)}</span></span><span class="s">${S.when(x)}</span></span>`).join('') || '<span class="s">يوم فاضي</span>'}</span>`, 'g wk' + (iso === U.sel ? ' sel' : ''), `data-d="${iso}"`);
     }).join('')}</section>`;
   };
   V.month = () => {
@@ -163,7 +155,7 @@ ${window.Sync.box()}`;
     const f = document.activeElement, key = f && app.contains(f) ? { id: f.id, a: f.dataset.a, attrs: ['id', 'd', 'v', 'n', 'm', 'i', 'k', 'pm'].map((k) => f.dataset[k]) } : null;
     const w = wide(), c = isCal(), v = cal();
     app.innerHTML = `<div class="shell${c ? '' : ' solo'}"><nav class="g side" aria-label="الأقسام">${btn('go', I('plus', 20, 2.2) + 'إضافة', 'cta', 'data-v="add"')}${NAV.map((x) => navBtn(x, '')).join('')}<span class="sp"></span>${btn('go', I('gear') + 'الإعدادات', '', `data-v="settings" ${U.view === 'settings' ? 'aria-current="page"' : ''}`)}</nav><main class="col">${V[v]()}</main>${w && c ? `<aside class="col" aria-label="اليوم المختار">${U.sel === U.now ? welcome(false) : ''}${dayBlocks(U.sel, dayTitle(U.sel))}</aside>` : ''}</div><nav class="bar" aria-label="الأقسام"><div>${navBtn(NAV[0], 'nav')}${navBtn(NAV[1], 'nav')}${btn('go', I('plus', 26, 2.2), 't vi plus', 'data-v="add" aria-label="إضافة"')}${NAV.slice(2).map((x) => navBtn(x, 'nav')).join('')}</div></nav>`;
-    slide();
+    App.play();
     if (key) {
       const el = key.id ? document.getElementById(key.id) : [...app.querySelectorAll(`[data-a="${key.a}"]`)].find((e) => ['id', 'd', 'v', 'n', 'm', 'i', 'k', 'pm'].every((k, i) => e.dataset[k] === key.attrs[i]));
       if (el) el.focus({ preventScroll: true });
@@ -185,7 +177,7 @@ ${window.Sync.box()}`;
     if (undo) toast.querySelector('[data-undo]').onclick = () => { if (typeof undo === 'function') undo(); else S.restore(undo); toast.innerHTML = ''; render(); };
     tt = setTimeout(() => { toast.innerHTML = ''; }, undo ? 7000 : 3500);
   }
-  function commit(msg, undo, more) { if (S.save()) { if (msg) say(msg, undo, more); } else say('ما قدرت أحفظ على الجهاز. المساحة ممتلئة أو التصفح خاص.'); render(); }
+  function commit(msg, undo, more) { App.stamp(); if (S.save()) { if (msg) say(msg, undo, more); } else say('ما قدرت أحفظ على الجهاز. المساحة ممتلئة أو التصفح خاص.'); render(); }
   // يرجع دالة التراجع، أو null إذا لم يُحفظ المال
   function store(L) {
     const snap = S.snapshot(), msnap = M.snapshot(), mon = L.filter((x) => x.kind === 'money');
@@ -302,7 +294,7 @@ ${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}${r || t.d
     sel: (d) => { U.sel = d.d; render(); }, open: (d) => { U.sel = d.d; if (wide()) render(); else go('day'); },
     openmonth: (d) => { U.sel = C.make(C.parts(U.sel).y, +d.m, Math.min(C.parts(U.sel).d, C.daysIn(C.parts(U.sel).y, +d.m))); go('month'); },
     chart: (d) => { U.chart = +d.m; render(); },
-    done: (d) => { const t = S.task(d.id); if (t.done[d.d]) delete t.done[d.d]; else t.done[d.d] = true; S.touch(t); commit(App.goalDone(t, !!t.done[d.d])); },
+    done: (d) => { const t = S.task(d.id); if (t.done[d.d]) delete t.done[d.d]; else { t.done[d.d] = true; U.fx = { k: t.id, s: t.id + '|' + d.d }; } S.touch(t); commit(App.goalDone(t, !!t.done[d.d])); },
     edit: (d) => editTask(d.id, d.d), move: (d) => move([S.task(d.id)]), moveall: () => move(S.late(U.now)),
     // ضغطة: تم، والثانية: راحة، والثالثة: فارغة
     habit: (d) => { const h = S.habit(d.id), snap = S.snapshot(), v = h.log[d.d]; if (v === 'rest') delete h.log[d.d]; else h.log[d.d] = v ? 'rest' : 'done'; S.touch(h); if (v === 'done') commit('راحة. السلسلة ما بتنكسر', snap); else commit(); },

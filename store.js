@@ -29,7 +29,7 @@
       icon: ICONS.includes(h.icon) ? h.icon : 'star', log: map(h.log, (x) => x === 'done' || x === 'rest'), pause: pauses(h.pause), at: +h.at || 0, del: !!h.del }));
     const list = (k, ok, fn) => { b[k] = (Array.isArray(d[k]) ? d[k] : []).filter((x) => x && x.id && ok(x)).map((x) => Object.assign({ id: str(x.id, 40), at: +x.at || 0, del: !!x.del }, fn(x))); };
     const num = (n) => (Number.isInteger(n) && n >= 0 && n < 1e6 ? n : 0);
-    list('goals', (g) => g.title, (g) => ({ title: str(g.title, 120), due: isDay(g.due) ? g.due : null, month: /^\d{4}-(0[1-9]|1[0-2])$/.test(g.month) ? g.month : null, fin: !!g.fin, color: COL.includes(g.color) ? g.color : 'vi', icon: ICONS.includes(g.icon) || g.icon === 'goal' ? g.icon : 'goal', steps: (Array.isArray(g.steps) ? g.steps : []).filter((s) => s && s.t).map((s) => ({ t: str(s.t, 200), done: !!s.done })) }));
+    list('goals', (g) => g.title, (g) => ({ title: str(g.title, 120), due: isDay(g.due) ? g.due : null, month: /^\d{4}-(0[1-9]|1[0-2])$/.test(g.month) ? g.month : null, fin: !!g.fin, fd: isDay(g.fd) ? g.fd : null, color: COL.includes(g.color) ? g.color : 'vi', icon: ICONS.includes(g.icon) || g.icon === 'goal' ? g.icon : 'goal', steps: (Array.isArray(g.steps) ? g.steps : []).filter((s) => s && s.t).map((s) => ({ t: str(s.t, 200), done: !!s.done })) }));
     list('focus', (f) => isDay(f.date) && num(f.min) > 0, (f) => ({ date: f.date, min: num(f.min), label: str(f.label, 80) }));
     b.set = { hijri: [-1, 0, 1].includes(s.hijri) ? s.hijri : 0, week: [0, 1, 6].includes(s.week) ? s.week : 0, am: /^(0[6-9]|1[0-2]):00$/.test(s.am) ? s.am : '10:00', bef: [15, 30, 60, 120].includes(s.bef) ? s.bef : 60 };
     return b;
