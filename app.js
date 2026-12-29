@@ -152,7 +152,7 @@
     return `${plain('الإعدادات')}<section class="g box"><h2 class="h">التاريخ</h2>
 <label class="row set"><span>أول يوم بالأسبوع</span><select data-s="week">${opt('0', 'الأحد', String(s.week))}${opt('1', 'الاثنين', String(s.week))}${opt('6', 'السبت', String(s.week))}</select></label>
 <div class="row set"><span>تعديل الهجري</span><span class="row" style="gap:4px">${btn('hijri', '−', 'r pill', 'data-n="-1" aria-label="يوم أقل" style="padding:0;font-size:20px"')}<span style="min-width:78px;text-align:center;font-size:14px">${s.hijri === 0 ? 'بدون تعديل' : s.hijri > 0 ? 'يوم زيادة' : 'يوم ناقص'}</span>${btn('hijri', I('plus', 16, 2.2), 'r pill', 'data-n="1" aria-label="يوم أكثر" style="padding:0"')}</span></div></section>
-<section class="g box"><h2 class="h">نسخة احتياطية</h2><p class="s">احفظي نسخة كل فترة، حتى لو المزامنة شغّالة.${noMoney ? '' : ' المال إله نسخة لحاله من إعدادات المال.'}</p><div class="chips" style="padding:10px 0">${btn('export', 'حفظ نسخة', 'pill')}${btn('import', 'استرجاع نسخة', 'pill')}</div><input id="file" type="file" accept=".json,application/json" hidden></section>
+${App.alerts()}<section class="g box"><h2 class="h">نسخة احتياطية</h2><p class="s">احفظي نسخة كل فترة، حتى لو المزامنة شغّالة.${noMoney ? '' : ' المال إله نسخة لحاله من إعدادات المال.'}</p><div class="chips" style="padding:10px 0">${btn('export', 'حفظ نسخة', 'pill')}${btn('import', 'استرجاع نسخة', 'pill')}</div><input id="file" type="file" accept=".json,application/json" hidden></section>
 ${window.Sync.box()}`;
   };
   const NAV = [['cal', 'التقويم', 'cal'], ['goals', 'الأهداف', 'goal'], ['money', 'المال', 'wallet'], ['focus', 'التركيز', 'clock']].filter((x) => !(noMoney && x[0] === 'money'));
@@ -337,7 +337,7 @@ saveall: () => {
   });
   app.addEventListener('change', (e) => {
     const k = e.target.dataset.s, s = S.data.set;
-    if (k) { s[k] = k === 'week' ? +e.target.value : e.target.value; return commit(); }
+    if (k) { s[k] = k === 'week' || k === 'bef' ? +e.target.value : e.target.value; return commit(); }
     if (e.target.id === 'file' && e.target.files[0]) {
       const r = new FileReader(), snap = S.snapshot();
       r.onload = () => { try { S.import(r.result); say('رجعت النسخة', snap); } catch (x) { say('هذا الملف مش نسخة صحيحة. بياناتك ما تغيّرت'); } render(); };

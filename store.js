@@ -1,7 +1,7 @@
 /* حفظ البيانات على الجهاز. كل عنصر له معرّف ووقت تعديل، تعتمد عليهما المزامنة */
 (function () {
   const C = window.Core, P = window.Parse, KEY = 'planner.v1';
-  const blank = () => ({ v: 1, tasks: [], habits: [], goals: [], focus: [], set: { hijri: 0, week: 0 } });
+  const blank = () => ({ v: 1, tasks: [], habits: [], goals: [], focus: [], set: { hijri: 0, week: 0, am: '10:00', bef: 60 } });
   const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
   const str = (s, n) => String(s == null ? '' : s).slice(0, n);
   const PRAY = Object.keys(C.PRAYERS), COL = ['vi', 'pi', 'am', 'bl'], ICONS = ['walk', 'book', 'chat', 'pen', 'cup', 'star'];
@@ -31,7 +31,7 @@
     const num = (n) => (Number.isInteger(n) && n >= 0 && n < 1e6 ? n : 0);
     list('goals', (g) => g.title, (g) => ({ title: str(g.title, 120), due: isDay(g.due) ? g.due : null, month: /^\d{4}-(0[1-9]|1[0-2])$/.test(g.month) ? g.month : null, fin: !!g.fin, color: COL.includes(g.color) ? g.color : 'vi', icon: ICONS.includes(g.icon) || g.icon === 'goal' ? g.icon : 'goal', steps: (Array.isArray(g.steps) ? g.steps : []).filter((s) => s && s.t).map((s) => ({ t: str(s.t, 200), done: !!s.done })) }));
     list('focus', (f) => isDay(f.date) && num(f.min) > 0, (f) => ({ date: f.date, min: num(f.min), label: str(f.label, 80) }));
-    b.set = { hijri: [-1, 0, 1].includes(s.hijri) ? s.hijri : 0, week: [0, 1, 6].includes(s.week) ? s.week : 0 };
+    b.set = { hijri: [-1, 0, 1].includes(s.hijri) ? s.hijri : 0, week: [0, 1, 6].includes(s.week) ? s.week : 0, am: /^(0[6-9]|1[0-2]):00$/.test(s.am) ? s.am : '10:00', bef: [15, 30, 60, 120].includes(s.bef) ? s.bef : 60 };
     return b;
   }
 

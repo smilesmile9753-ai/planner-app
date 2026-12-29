@@ -108,7 +108,7 @@
     clearTimeout(timer);
     if (!cfg) return; if (run) { again = true; return; }
     run = true; again = false; const c = cfg;
-    try { await round(c, await keys(c.secret)); err = ''; } catch (e) { err = e.code || 'server'; }
+    try { await round(c, await keys(c.secret)); err = ''; if (cfg === c && App.synced) App.synced(); } catch (e) { err = e.code || 'server'; }
     run = false;
     if (U.view === 'settings') show();
     if (cfg && again) plan(300);
@@ -186,7 +186,7 @@
   };
   A.syncoff = () => {
     open(`${top('إيقاف المزامنة')}<p>بياناتك بتضل على هذا الجهاز، بس ما بتوصله تعديلات الجهاز الثاني. ${cfg.mail ? 'بترجعي بنفس الإيميل وكلمة السر.' : 'إذا هذا آخر جهاز مربوط، سجّلي بإيميل أولاً، لأنه بدونه ما في طريقة ترجعي لبياناتك المتزامنة.'}</p><button type="button" class="cta" data-x="off">إيقاف</button>`);
-    sheet.on = { off: () => { cfg = null; err = ''; clearTimeout(timer); localStorage.removeItem(KEY); render(); say('توقفت المزامنة على هذا الجهاز'); } };
+    sheet.on = { off: async () => { if (App.leaving) await App.leaving(); cfg = null; err = ''; clearTimeout(timer); localStorage.removeItem(KEY); render(); say('توقفت المزامنة على هذا الجهاز'); } };
   };
 
   const load = () => { cfg = null; try { const c = JSON.parse(localStorage.getItem(KEY)); if (c && c.url && c.secret) { cfg = { url: c.url, secret: c.secret, rev: +c.rev || 0, base: c.base ? S.clean(c.base) : null, last: +c.last || 0, mail: typeof c.mail === 'string' ? c.mail.slice(0, 200) : '' }; if (!cfg.base) cfg.rev = 0; } } catch (e) { /* بدون مزامنة */ } };
