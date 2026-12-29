@@ -1,6 +1,6 @@
 /* المزامنة بين الأجهزة. البيانات تُشفّر على الجهاز قبل إرسالها، والمال لا يدخل هنا أبداً */
 (function (root) {
-  const LISTS = ['tasks', 'habits', 'goals', 'focus'], MAPS = ['done', 'skip', 'log'];
+  const LISTS = ['tasks', 'habits', 'goals', 'focus'], MAPS = ['done', 'skip', 'log', 'ord'];
   const st = (v) => JSON.stringify(v === undefined ? null : v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, y) => { o[y] = x[y]; return o; }, {}) : x));
   const eq = (a, b) => st(a) === st(b);
   const byId = (L) => new Map(L.map((x) => [x.id, x]));
@@ -20,8 +20,10 @@
         const B = b[k] || {}, L = l[k] || {}, R = r[k] || {}, W = win[k] || {}; out[k] = {};
         new Set(Object.keys(L).concat(Object.keys(R))).forEach((d) => { const v = pick(B[d], L[d], R[d], W[d]); if (v !== undefined) out[k][d] = v; });
       } else if (k === 'steps') {
-        const names = (x) => st((x.steps || []).map((s) => s.t));
-        out.steps = names(l) === names(r) && names(l) === names(b) ? l.steps.map((s, i) => ({ t: s.t, done: pick(b.steps[i].done, s.done, r.steps[i].done, win.steps[i].done) })) : pick(b.steps, l.steps, r.steps, win.steps);
+        // نفس الخطوات ولو بترتيب مختلف: الترتيب من جهاز، والإنجاز من الجهازين. رقم التكرار يميّز الأسماء المتشابهة
+        const keys = (x) => { const n = {}; return (x.steps || []).map((s) => { n[s.t] = (n[s.t] || 0) + 1; return n[s.t] + '|' + s.t; }); }, kb = keys(b), kl = keys(l), kr = keys(r), set = (k) => st(k.slice().sort());
+        const val = (x, k, i) => x.steps[k.indexOf(i)].done;
+        out.steps = set(kl) === set(kr) && set(kl) === set(kb) ? pick(kb, kl, kr, keys(win)).map((i) => ({ t: i.slice(i.indexOf('|') + 1), done: pick(val(b, kb, i), val(l, kl, i), val(r, kr, i), val(win, keys(win), i)) })) : pick(b.steps, l.steps, r.steps, win.steps);
       } else out[k] = pick(b[k], l[k], r[k], win[k]);
     });
     out.at = Math.max(l.at, r.at);

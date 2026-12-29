@@ -34,11 +34,11 @@
 
   const taskRow = (t, iso) => {
     const d = !!t.done[iso];
-    return `<div class="task${d ? ' done' : ''}" style="--c:${color(t)}">${btn('done', `<span>${I('tick', 15, 3)}</span>`, 'chk', `data-id="${esc(t.id)}" data-d="${iso}" aria-pressed="${d}" aria-label="تم: ${esc(t.title)}"`)}${btn('edit', `<span class="grow">${esc(t.title)}</span>${t.gid ? `<span class="s" style="display:flex" title="من أهدافك">${I('goal', 16)}</span>` : ''}${t.repeat ? `<span class="s" style="display:flex" title="تتكرر">${I('repeat', 16)}</span>` : ''}<span class="s">${S.when(t)}</span>`, 'open', `data-id="${esc(t.id)}" data-d="${iso}"`)}</div>`;
+    return `<div class="task${d ? ' done' : ''}" data-k="${esc(t.id)}" style="--c:${color(t)}">${btn('done', `<span>${I('tick', 15, 3)}</span>`, 'chk', `data-id="${esc(t.id)}" data-d="${iso}" aria-pressed="${d}" aria-label="تم: ${esc(t.title)}"`)}${btn('edit', `<span class="grow">${esc(t.title)}</span>${t.gid ? `<span class="s" style="display:flex" title="من أهدافك">${I('goal', 16)}</span>` : ''}${t.repeat ? `<span class="s" style="display:flex" title="تتكرر">${I('repeat', 16)}</span>` : ''}<span class="s">${S.when(t)}</span>`, 'open', `data-id="${esc(t.id)}" data-d="${iso}"`)}</div>`;
   };
   const taskBox = (iso, title) => {
     const L = S.on(iso), n = L.filter((t) => t.done[iso]).length;
-    return `<section class="g box"><div class="row"><h2 class="h">${title}</h2>${L.length ? `<span class="s">${n} من ${L.length}</span>` : ''}</div>${L.map((t) => taskRow(t, iso)).join('') || '<p class="s" style="padding:8px 0 10px">ما في مهام بهاليوم</p>'}</section>`;
+    return `<section class="g box"><div class="row"><h2 class="h">${title}</h2>${L.length ? `<span class="s">${n} من ${L.length}</span>` : ''}</div>${L.length ? `<div data-sort="day" data-d="${iso}">${L.map((t) => taskRow(t, iso)).join('')}</div>` : '<p class="s" style="padding:8px 0 10px">ما في مهام بهاليوم</p>'}</section>`;
   };
   const hero = () => {
     let best = null;
@@ -155,7 +155,8 @@ ${window.Sync.box()}`;
   const NAV = [['cal', 'التقويم', 'cal'], ['goals', 'الأهداف', 'goal'], ['money', 'المال', 'wallet'], ['focus', 'التركيز', 'clock']].filter((x) => !(noMoney && x[0] === 'money'));
   const isCal = () => ['day', 'week', 'month', 'year'].includes(U.view);
   const navBtn = (x, cls) => btn('go', I(x[2]) + x[1], cls, `data-v="${x[0] === 'cal' ? 'day' : x[0]}" ${(x[0] === 'cal' ? isCal() : U.view === x[0] || (x[0] === 'money' && U.view.startsWith('m-'))) ? 'aria-current="page"' : ''}`);
-  function render() {
+  function render() { if (App.drag) return; // لا نغيّر الصفحة تحت الإصبع أثناء السحب
+   
     const f = document.activeElement, key = f && app.contains(f) ? { id: f.id, a: f.dataset.a, attrs: ['id', 'd', 'v', 'n', 'm', 'i', 'k', 'pm'].map((k) => f.dataset[k]) } : null;
     const w = wide(), c = isCal(), v = cal();
     app.innerHTML = `<div class="shell${c ? '' : ' solo'}"><nav class="g side" aria-label="الأقسام">${btn('go', I('plus', 20, 2.2) + 'إضافة', 'cta', 'data-v="add"')}${NAV.map((x) => navBtn(x, '')).join('')}<span class="sp"></span>${btn('go', I('gear') + 'الإعدادات', '', `data-v="settings" ${U.view === 'settings' ? 'aria-current="page"' : ''}`)}</nav><main class="col">${V[v]()}</main>${w && c ? `<aside class="col" aria-label="اليوم المختار">${dayBlocks(U.sel, dayTitle(U.sel))}</aside>` : ''}</div><nav class="bar" aria-label="الأقسام"><div>${navBtn(NAV[0], 'nav')}${navBtn(NAV[1], 'nav')}${btn('go', I('plus', 26, 2.2), 't vi plus', 'data-v="add" aria-label="إضافة"')}${NAV.slice(2).map((x) => navBtn(x, 'nav')).join('')}</div></nav>`;
@@ -221,6 +222,7 @@ ${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}
         const nr = rep === 'daily' ? { type: 'daily' } : rep === 'weekly' ? { type: 'weekly', days: days.length ? days : [C.dow(date)] } : rep === 'monthly' ? { type: 'monthly', day: r && r.type === 'monthly' && t.date === date ? r.day : C.parts(date).d } : null;
         if (!nr && !r && t.done[t.date] && date !== t.date) t.done = { [date]: true };
         Object.assign(t, { title, date, repeat: nr, important: !!sheet.querySelector('[data-g=imp] [aria-pressed=true]') });
+        if ((t.time || '') !== f.time.value.slice(0, 5)) t.ord = {}; // وقت جديد: ترجع لمكانها حسب الوقت
         if (f.time.value) Object.assign(t, { time: f.time.value.slice(0, 5), anchor: null, part: null }); else t.time = null;
         S.touch(t); commit('انحفظ التعديل', snap);
       },
