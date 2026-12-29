@@ -6,6 +6,8 @@
   const str = (s, n) => String(s == null ? '' : s).slice(0, n);
   const PRAY = Object.keys(C.PRAYERS), COL = ['vi', 'pi', 'am', 'bl'], ICONS = ['walk', 'book', 'chat', 'pen', 'cup', 'star'];
 
+  // فترات إيقاف العادة: من يوم a حتى قبل يوم b، و b فارغ ما دامت متوقفة
+  const pauses = (L) => (Array.isArray(L) ? L : []).filter((p) => p && isDay(p.a) && (p.b == null || (isDay(p.b) && p.b > p.a))).map((p) => ({ a: p.a, b: p.b || null }));
   function cleanRepeat(r) {
     if (!r) return null;
     if (r.type === 'daily') return { type: 'daily' };
@@ -24,7 +26,7 @@
       repeat: cleanRepeat(t.repeat), important: !!t.important, gid: t.gid ? str(t.gid, 40) : null, gs: t.gid ? str(t.gs, 200) : '', done: map(t.done, (x) => x === true), skip: map(t.skip, (x) => x === true), ord: map(t.ord, (x) => Number.isInteger(x) && x >= 0), at: +t.at || 0, del: !!t.del }));
     b.habits = d.habits.filter((h) => h && h.id && isDay(h.from)).map((h) => ({
       id: str(h.id, 40), title: str(h.title, 80), from: h.from, repeat: cleanRepeat(h.repeat) || { type: 'daily' }, color: COL.includes(h.color) ? h.color : 'vi',
-      icon: ICONS.includes(h.icon) ? h.icon : 'star', log: map(h.log, (x) => x === 'done' || x === 'rest'), at: +h.at || 0, del: !!h.del }));
+      icon: ICONS.includes(h.icon) ? h.icon : 'star', log: map(h.log, (x) => x === 'done' || x === 'rest'), pause: pauses(h.pause), at: +h.at || 0, del: !!h.del }));
     const list = (k, ok, fn) => { b[k] = (Array.isArray(d[k]) ? d[k] : []).filter((x) => x && x.id && ok(x)).map((x) => Object.assign({ id: str(x.id, 40), at: +x.at || 0, del: !!x.del }, fn(x))); };
     const num = (n) => (Number.isInteger(n) && n >= 0 && n < 1e6 ? n : 0);
     list('goals', (g) => g.title, (g) => ({ title: str(g.title, 120), due: isDay(g.due) ? g.due : null, month: /^\d{4}-(0[1-9]|1[0-2])$/.test(g.month) ? g.month : null, fin: !!g.fin, color: COL.includes(g.color) ? g.color : 'vi', icon: ICONS.includes(g.icon) || g.icon === 'goal' ? g.icon : 'goal', steps: (Array.isArray(g.steps) ? g.steps : []).filter((s) => s && s.t).map((s) => ({ t: str(s.t, 200), done: !!s.done })) }));
@@ -47,7 +49,7 @@
   S.import = (text) => { const d = clean(JSON.parse(text)); S.data = S.join ? S.join(S.data, d) : d; return S.save(); };
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   S.addTask = (t) => { const x = Object.assign({ title: '', time: null, part: null, anchor: null, repeat: null, important: false, gid: null, gs: '', done: {}, skip: {}, ord: {} }, t, { id: id(), at: Date.now(), del: false }); S.data.tasks.push(x); return x; };
-  S.addHabit = (h) => { const n = S.habits().length, x = Object.assign({ color: COL[n % 4], icon: guess(h.title), log: {} }, h, { id: id(), at: Date.now(), del: false }); S.data.habits.push(x); return x; };
+  S.addHabit = (h) => { const n = S.habits().length, x = Object.assign({ color: COL[n % 4], icon: guess(h.title), log: {}, pause: [] }, h, { id: id(), at: Date.now(), del: false }); S.data.habits.push(x); return x; };
   // إضافة عامة للأهداف والتركيز
   S.put = (k, x) => { const y = Object.assign({}, x, { id: id(), at: Date.now(), del: false }); if (k === 'goals') y.color = COL[S.all(k).length % 4]; if (k === 'goals') { const g = guess(x.title); y.icon = g === 'star' ? 'goal' : g; } S.data[k].push(y); return y; };
   S.all = (k) => S.data[k].filter((x) => !x.del);
@@ -74,7 +76,21 @@
     L.filter((t) => !has(t)).forEach((t) => { const m = S.minute(t), i = m < 9999 ? out.findIndex((x) => S.minute(x) > m) : -1; if (i < 0) out.push(t); else out.splice(i, 0, t); });
     return out;
   };
-  S.habitsOn = (iso) => S.habits().filter((h) => iso >= h.from && P.hits(h.repeat, iso));
+  // إيقاف العادة يخفيها من اليوم، وإنجازها يبقى في السجل
+  S.paused = (h, iso) => (h.pause || []).some((p) => iso >= p.a && (!p.b || iso < p.b));
+  S.stopped = (h) => (h.pause || []).some((p) => !p.b);
+  S.stop = (h, iso) => { if (!S.stopped(h)) h.pause = (h.pause || []).concat({ a: iso, b: null }); S.touch(h); };
+  S.resume = (h, iso) => { h.pause = (h.pause || []).map((p) => (p.b ? p : { a: p.a, b: iso })).filter((p) => p.b > p.a); S.touch(h); };
+  const due = (h, iso) => iso >= h.from && P.hits(h.repeat, iso) && (!S.paused(h, iso) || !!h.log[iso]);
+  S.habitsOn = (iso) => S.habits().filter((h) => due(h, iso));
+  // pre: سنة YYYY أو شهر YYYY-MM. كل يوم «تم» محفوظ يُحسب، حتى لو تغيّر تكرار العادة بعده
+  S.habitDone = (h, pre) => Object.keys(h.log).filter((d) => h.log[d] === 'done' && d.startsWith(pre)).length;
+  // نسبة الشهر للشريط فقط: الراحة والأيام الجاية لا تُحسب، واليوم الحالي لا يُحسب ناقصاً
+  S.habitRate = (h, ym, today) => {
+    const y = +ym.slice(0, 4), m = +ym.slice(5); let all = 0, ok = 0;
+    for (let i = 1; i <= C.daysIn(y, m); i++) { const d = C.make(y, m, i), v = h.log[d]; if (v === 'rest' || d > today) continue; if (v === 'done') { all++; ok++; } else if (d !== today && due(h, d)) all++; }
+    return all ? Math.round(ok / all * 100) : 0;
+  };
   // مهام لمرة واحدة فاتت خلال آخر أسبوعين
   S.late = (today) => { const from = C.add(today, -14); return S.tasks().filter((t) => !t.repeat && t.date < today && t.date >= from && !t.done[t.date]); };
   // مهام الشهر: كل يوم تتكرر فيه المهمة يُحسب مهمة. العادات لا تدخل
@@ -95,7 +111,7 @@
   S.streak = (h, today) => {
     let n = 0, d = today;
     while (d >= h.from) {
-      if (P.hits(h.repeat, d)) { if (h.log[d] === 'done') n++; else if (h.log[d] !== 'rest' && d !== today) break; }
+      if (P.hits(h.repeat, d) && (!S.paused(h, d) || h.log[d])) { if (h.log[d] === 'done') n++; else if (h.log[d] !== 'rest' && d !== today) break; }
       d = C.add(d, -1);
     }
     return n;

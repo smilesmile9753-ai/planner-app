@@ -188,3 +188,20 @@ dialog .two2{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px;alig
 @media (prefers-reduced-motion:no-preference){dialog[open]{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
 .inp{flex:1;min-width:0;min-height:44px;border:0;border-radius:16px;background:rgba(255,255,255,.8);padding:0 14px;font-size:16px}
 .field .area{min-height:130px;margin:0;border-radius:16px;background:#F1ECFD;padding:10px 14px;line-height:1.7;color:var(--ink);resize:vertical}
+
+/* سجل العادات */
+.hd .day{height:48px;border-radius:15px;border:1px solid transparent}
+.hd .day b{font-size:15px}
+.hd .day.due{border-color:rgba(142,136,181,.6)}
+.hd .day.ok{background:linear-gradient(145deg,#8259F5,#5A34E0);color:#fff;border-color:transparent}
+.hd .day.rs{background:#D9CBFB;color:var(--ink);border-color:transparent}
+.hd .day:disabled{opacity:.45;cursor:default}
+.hd .day.now b{color:inherit}.hd .day.now{outline:2px solid var(--pk);outline-offset:-1px}
+.hd .days{gap:4px}
+.hbar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;padding-top:6px}
+.hbar button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:126px;font-size:12px;color:var(--sub)}
+.hbar i{width:100%;max-width:22px;min-height:3px;border-radius:7px;background:#B49AF7}
+.hbar button[aria-pressed=true]{color:var(--ink);font-weight:700}.hbar button[aria-pressed=true] i{background:var(--vi)}
+.hbar button:disabled{cursor:default}.hbar button:disabled i{background:rgba(142,136,181,.35)}
+.hkey{display:flex;gap:14px;padding:10px 6px 8px}.hkey span{display:flex;align-items:center;gap:6px}
+.hkey i{width:13px;height:13px;border-radius:5px;border:1px solid rgba(142,136,181,.8)}.hkey .ok{background:#6A41EE;border-color:#6A41EE}.hkey .rs{background:#D9CBFB}

@@ -64,8 +64,8 @@
     return `<section class="g box"><div class="row"><h2 class="h">باقي من قبل</h2>${L.length > 1 ? btn('moveall', 'انقلي الكل لليوم', 'link') : ''}</div>${L.map((t) => `<div class="task">${btn('edit', `<span class="grow">${esc(t.title)}</span>`, 'open', `data-id="${esc(t.id)}" data-d="${t.date}"`)}${btn('move', 'لليوم', 'pill', `data-id="${esc(t.id)}" aria-label="انقلي ${esc(t.title)} لليوم"`)}</div>`).join('')}</section>`;
   };
   const habits = (iso) => {
-    const L = S.habitsOn(iso), future = iso > U.now;
-    return `<section class="col" style="gap:8px"><div class="row" style="padding:0 4px"><h2 class="h">عاداتي</h2>${S.habits().length ? btn('habits', 'تعديل', 'link') : ''}</div><div class="habits">${L.map((h) => {
+    const L = S.habitsOn(iso).filter((h) => iso < U.now || !S.stopped(h)), future = iso > U.now;
+    return `<section class="col" style="gap:8px"><div class="row" style="padding:0 4px"><h2 class="h">عاداتي</h2>${S.habits().length ? `<span>${btn('hopen', 'السجل', 'link', 'style="padding:0 10px"')}${btn('habits', 'تعديل', 'link', 'style="padding:0 10px"')}</span>` : ''}</div><div class="habits">${L.map((h) => {
       const v = h.log[iso], k = S.streak(h, U.now);
       return btn('habit', `<span class="g"><span class="t ${h.color}">${I(h.icon, 24)}</span>${v ? `<span class="ok">${v === 'done' ? I('tick', 13, 3) : 'ز'}</span>`.replace('>ز<', ' style="font-size:16px;line-height:1">–<') : ''}</span><span>${esc(h.title)}</span>${v === 'rest' ? '<small>راحة</small>' : k > 1 ? `<small>${k} متتالية</small>` : ''}`, 'habit' + (v === 'rest' ? ' rest' : ''), `data-id="${esc(h.id)}" data-d="${iso}" aria-pressed="${v === 'done'}" ${future ? 'disabled' : ''}`);
     }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}${iso === U.now ? App.focusTile() : ''}</div></section>`;
@@ -109,7 +109,7 @@
     let line = '', prev = null;
     have.forEach((i) => { const x = X(i), v = Y(avg[i]); if (prev === null || prev !== i - 1) line += ` M${x} ${v}`; else { const a = X(prev), c = (a + x) / 2; line += ` C${c} ${Y(avg[prev])} ${c} ${v} ${x} ${v}`; } prev = i; });
     const chart = have.length ? `<svg viewBox="0 0 320 124" style="display:block;width:100%" role="img" aria-label="متوسط الإنجاز لكل شهر"><defs><linearGradient id="ln" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="320" y2="0"><stop offset="0" stop-color="#EE4E93"/><stop offset=".5" stop-color="#7A4DF2"/><stop offset="1" stop-color="#2F80F0"/></linearGradient></defs><path d="M0 112H320" stroke="#8E88B5" stroke-opacity=".4"/><path d="${line}" fill="none" stroke="url(#ln)" stroke-width="3" stroke-linecap="round"/>${have.map((i) => `<circle cx="${X(i)}" cy="${Y(avg[i])}" r="${i === s ? 6 : 3}" fill="#5A34E0" ${i === s ? 'stroke="#fff" stroke-width="3"' : ''}/>`).join('')}</svg><div class="ax">${avg.map((v, i) => btn('chart', `<span>${i + 1}</span>`, '', `data-m="${i}" aria-pressed="${i === s}" ${v === null ? 'disabled style="opacity:.55"' : ''} aria-label="${C.MONTHS[i]}${v === null ? '، لا بيانات' : ' ' + v + '%'}"`)).join('')}</div>` : '<p class="s" style="padding:8px 0 10px">بيبين المنحنى بعد ما تبدئي تنجزي مهامك وعاداتك</p>';
-    return `${head(y, `${ha.name} ${ha.y} – ${hb.name} ${hb.y}`, 'السنة')}${tabs()}${backToday()}<section class="g box"><div class="row"><h2 class="h">متوسط الإنجاز</h2>${have.length ? `<span class="s">${C.MONTHS[s]} ${avg[s]}%</span>` : ''}</div>${chart}</section><section class="g box" style="padding-bottom:16px"><div class="row"><h2 class="h">أيام السنة</h2><span class="s leg">أقل<i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>أكثر</span></div><div class="year">${minis}</div></section>`;
+    return `${head(y, `${ha.name} ${ha.y} – ${hb.name} ${hb.y}`, 'السنة')}${tabs()}${backToday()}<section class="g box"><div class="row"><h2 class="h">متوسط الإنجاز</h2>${have.length ? `<span class="s">${C.MONTHS[s]} ${avg[s]}%</span>` : ''}</div>${chart}</section><section class="g box" style="padding-bottom:16px"><div class="row"><h2 class="h">أيام السنة</h2><span class="s leg">أقل<i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>أكثر</span></div><div class="year">${minis}</div></section>${App.yearHabits(y)}`;
   };
 
   /* الإضافة */
@@ -240,10 +240,10 @@ ${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}
     };
   }
   function editHabit(id) {
-    const h = id ? S.habit(id) : null, r = h ? h.repeat : { type: 'daily' }, iso = U.sel > U.now ? U.now : U.sel, on = h && iso >= h.from && P.hits(r, iso);
+    const h = id ? S.habit(id) : null, off = h && S.stopped(h), kept = h && S.habitDone(h, ''), r = h ? h.repeat : { type: 'daily' }, iso = U.sel > U.now ? U.now : U.sel, on = h && !off && iso >= h.from && P.hits(r, iso);
     open(`${top(h ? 'تعديل العادة' : 'عادة جديدة')}<label class="field">العادة<input name="title" required maxlength="80" placeholder="أمشي نص ساعة" value="${h ? esc(h.title) : ''}"></label>
 <label class="field">كل إيمتى<select name="rep"><option value="daily">كل يوم</option><option value="weekly" ${r.type === 'weekly' ? 'selected' : ''}>أيام محددة</option></select></label>${daysField(r)}
-<button class="cta" value="ok">حفظ</button>${h ? `<div class="row">${on ? `<button type="button" class="link" data-x="rest">${h.log[iso] === 'rest' ? 'إلغاء الراحة' : (iso === U.now ? 'اليوم' : dayTitle(iso)) + ' راحة'}</button>` : '<span></span>'}<button type="button" class="link danger" data-x="del">حذف العادة</button></div>` : ''}`);
+<button class="cta" value="ok">حفظ</button>${h ? `<div class="row">${on ? `<button type="button" class="link" data-x="rest">${h.log[iso] === 'rest' ? 'إلغاء الراحة' : (iso === U.now ? 'اليوم' : dayTitle(iso)) + ' راحة'}</button>` : '<span></span>'}${off ? '<button type="button" class="link" data-x="on">رجّعيها لأيامي</button>' : `<button type="button" class="link danger" data-x="off">إيقاف العادة</button>`}</div>${kept ? '<p class="s">الإيقاف بيخفيها من يومك، وإنجازها بيضل بالسجل.</p>' : '<button type="button" class="link danger" data-x="del">حذف، لأنها بدون إنجاز</button>'}` : ''}`);
     sheet.on = {
       ok: (f) => {
         const title = f.title.value.trim(); if (!title) return false;
@@ -252,11 +252,13 @@ ${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}
         commit(h ? 'انحفظ التعديل' : 'انضافت العادة', snap);
       },
       rest: () => { const snap = S.snapshot(); if (h.log[iso] === 'rest') delete h.log[iso]; else h.log[iso] = 'rest'; S.touch(h); commit('يوم الراحة ما بيكسر السلسلة', snap); },
+      off: () => { const snap = S.snapshot(); S.stop(h, U.now); commit('توقفت العادة، وإنجازها محفوظ بالسجل', snap); },
+      on: () => { const snap = S.snapshot(); S.resume(h, U.now); commit('رجعت العادة لأيامك', snap); },
       del: () => { const snap = S.snapshot(); h.del = true; S.touch(h); commit('انحذفت العادة', snap); }
     };
   }
   function listHabits() {
-    open(`${top('عاداتي')}${S.habits().map((h) => `<button type="button" class="row" data-x="h:${esc(h.id)}" style="min-height:52px;text-align:right"><span class="t ${h.color}">${I(h.icon)}</span><span class="grow">${esc(h.title)}<br><span class="s">${repText(h.repeat)}</span></span>${I('next', 16, 2)}</button>`).join('')}`);
+    open(`${top('عاداتي')}${S.habits().sort((a, b) => S.stopped(a) - S.stopped(b)).map((h) => `<button type="button" class="row" data-x="h:${esc(h.id)}" style="min-height:52px;text-align:right"><span class="t ${h.color}">${I(h.icon)}</span><span class="grow">${esc(h.title)}<br><span class="s">${S.stopped(h) ? 'متوقفة' : repText(h.repeat)}</span></span>${I('next', 16, 2)}</button>`).join('')}`);
     sheet.on = {};
   }
   function jump() {
@@ -295,7 +297,7 @@ ${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}
   const move = (L) => { const snap = S.snapshot(); L.forEach((t) => { t.date = U.now; S.touch(t); }); commit(L.length > 1 ? 'انتقلت المهام لليوم' : 'انتقلت لليوم', snap); };
   const F = {};
   const A = {
-    go: (d) => go(d.v), jump, step: (d) => step(+d.n), today: () => { U.sel = U.now; render(); },
+    go: (d) => go(d.v), jump, hedit: (d) => editHabit(d.id), step: (d) => step(+d.n), today: () => { U.sel = U.now; render(); },
     sel: (d) => { U.sel = d.d; render(); }, open: (d) => { U.sel = d.d; if (wide()) render(); else go('day'); },
     openmonth: (d) => { U.sel = C.make(C.parts(U.sel).y, +d.m, Math.min(C.parts(U.sel).d, C.daysIn(C.parts(U.sel).y, +d.m))); go('month'); },
     chart: (d) => { U.chart = +d.m; render(); },
