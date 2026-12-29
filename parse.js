@@ -211,6 +211,7 @@
     const words = T.filter((t) => !t.used).map((t) => t.n);
     if (r.repeat && r.repeat.type !== 'monthly' && words.some((w) => HABIT.test(w))) r.kind = 'habit';
     r.important = r.kind === 'task' && words.some((w) => IMPORTANT.test(w));
+    r.free = r.kind === 'task' && !r.date && !r.time && !r.part && !r.anchor && !r.repeat && !r.ask; // بلا أي موعد
     if (!r.date) r.date = base;
     if (r.repeat) while (!hits(r.repeat, r.date)) r.date = C.add(r.date, 1);
     return r;

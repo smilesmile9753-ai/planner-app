@@ -23,7 +23,7 @@
     b.tasks = d.tasks.filter((t) => t && t.id && isDay(t.date)).map((t) => ({
       id: str(t.id, 40), title: str(t.title, 300), date: t.date, time: /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time) ? t.time : null,
       part: P.PARTS[t.part] ? t.part : null, anchor: t.anchor && PRAY.includes(t.anchor.p) ? { p: t.anchor.p, w: /^(قبل|وقت)$/.test(t.anchor.w) ? t.anchor.w : 'بعد' } : null,
-      repeat: cleanRepeat(t.repeat), important: !!t.important, gid: t.gid ? str(t.gid, 40) : null, gs: t.gid ? str(t.gs, 200) : '', done: map(t.done, (x) => x === true), skip: map(t.skip, (x) => x === true), ord: map(t.ord, (x) => Number.isInteger(x) && x >= 0), at: +t.at || 0, del: !!t.del }));
+      repeat: cleanRepeat(t.repeat), important: !!t.important, mind: !!t.mind && !t.repeat, gid: t.gid ? str(t.gid, 40) : null, gs: t.gid ? str(t.gs, 200) : '', done: map(t.done, (x) => x === true), skip: map(t.skip, (x) => x === true), ord: map(t.ord, (x) => Number.isInteger(x) && x >= 0), at: +t.at || 0, del: !!t.del }));
     b.habits = d.habits.filter((h) => h && h.id && isDay(h.from)).map((h) => ({
       id: str(h.id, 40), title: str(h.title, 80), from: h.from, repeat: cleanRepeat(h.repeat) || { type: 'daily' }, color: COL.includes(h.color) ? h.color : 'vi',
       icon: ICONS.includes(h.icon) ? h.icon : 'star', log: map(h.log, (x) => x === 'done' || x === 'rest'), pause: pauses(h.pause), at: +h.at || 0, del: !!h.del }));
@@ -48,7 +48,7 @@
   // مع المزامنة تندمج النسخة مع الموجود، حتى لا تنحذف مهام من الجهاز الثاني
   S.import = (text) => { const d = clean(JSON.parse(text)); S.data = S.join ? S.join(S.data, d) : d; return S.save(); };
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  S.addTask = (t) => { const x = Object.assign({ title: '', time: null, part: null, anchor: null, repeat: null, important: false, gid: null, gs: '', done: {}, skip: {}, ord: {} }, t, { id: id(), at: Date.now(), del: false }); S.data.tasks.push(x); return x; };
+  S.addTask = (t) => { const x = Object.assign({ title: '', time: null, part: null, anchor: null, repeat: null, important: false, mind: false, gid: null, gs: '', done: {}, skip: {}, ord: {} }, t, { id: id(), at: Date.now(), del: false }); S.data.tasks.push(x); return x; };
   S.addHabit = (h) => { const n = S.habits().length, x = Object.assign({ color: COL[n % 4], icon: guess(h.title), log: {}, pause: [] }, h, { id: id(), at: Date.now(), del: false }); S.data.habits.push(x); return x; };
   // إضافة عامة للأهداف والتركيز
   S.put = (k, x) => { const y = Object.assign({}, x, { id: id(), at: Date.now(), del: false }); if (k === 'goals') y.color = COL[S.all(k).length % 4]; if (k === 'goals') { const g = guess(x.title); y.icon = g === 'star' ? 'goal' : g; } S.data[k].push(y); return y; };
@@ -70,7 +70,7 @@
   S.when = (t) => (t.time ? C.clock(C.mins(t.time)) : t.anchor ? t.anchor.w + ' ' + C.PRAYERS[t.anchor.p] : t.part ? P.PARTS[t.part].t : '');
   // الترتيب حسب الوقت، إلا ما رُتّب باليد لهذا اليوم. الجديد يدخل في مكانه حسب وقته
   S.on = (iso) => {
-    const L = S.tasks().filter((t) => (t.repeat ? iso >= t.date && !t.skip[iso] && P.hits(t.repeat, iso) : t.date === iso))
+    const L = S.tasks().filter((t) => !t.mind && (t.repeat ? iso >= t.date && !t.skip[iso] && P.hits(t.repeat, iso) : t.date === iso))
       .sort((a, b) => S.minute(a) - S.minute(b) || (a.id < b.id ? -1 : 1)), has = (t) => t.ord && t.ord[iso] !== undefined, out = L.filter(has).sort((a, b) => a.ord[iso] - b.ord[iso]);
     if (!out.length) return L;
     L.filter((t) => !has(t)).forEach((t) => { const m = S.minute(t), i = m < 9999 ? out.findIndex((x) => S.minute(x) > m) : -1; if (i < 0) out.push(t); else out.splice(i, 0, t); });
@@ -91,8 +91,12 @@
     for (let i = 1; i <= C.daysIn(y, m); i++) { const d = C.make(y, m, i), v = h.log[d]; if (v === 'rest' || d > today) continue; if (v === 'done') { all++; ok++; } else if (d !== today && due(h, d)) all++; }
     return all ? Math.round(ok / all * 100) : 0;
   };
-  // مهام لمرة واحدة فاتت خلال آخر أسبوعين
-  S.late = (today) => { const from = C.add(today, -14); return S.tasks().filter((t) => !t.repeat && t.date < today && t.date >= from && !t.done[t.date]); };
+  // مهام لمرة واحدة فاتت، والأحدث أولاً. تبقى حتى تقرر صاحبتها
+  S.late = (today) => S.tasks().filter((t) => !t.repeat && !t.mind && t.date < today && !t.done[t.date]).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  // «في بالي»: مهام بلا موعد، لا تدخل في يوم ولا في أي نسبة. تاريخها المحفوظ لا يُستعمل
+  S.minds = () => S.tasks().filter((t) => t.mind).sort((a, b) => b.at - a.at);
+  S.toMind = (t) => { Object.assign(t, { mind: true, time: null, part: null, anchor: null, ord: {} }); S.touch(t); };
+  S.toDay = (t, iso) => { t.mind = false; t.date = iso; S.touch(t); };
   // مهام الشهر: كل يوم تتكرر فيه المهمة يُحسب مهمة. العادات لا تدخل
   S.monthTasks = (ym) => {
     const y = +ym.slice(0, 4), m = +ym.slice(5); let all = 0, done = 0;

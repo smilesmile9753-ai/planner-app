@@ -205,3 +205,10 @@ dialog .two2{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px;alig
 .hbar button:disabled{cursor:default}.hbar button:disabled i{background:rgba(142,136,181,.35)}
 .hkey{display:flex;gap:14px;padding:10px 6px 8px}.hkey span{display:flex;align-items:center;gap:6px}
 .hkey i{width:13px;height:13px;border-radius:5px;border:1px solid rgba(142,136,181,.8)}.hkey .ok{background:#6A41EE;border-color:#6A41EE}.hkey .rs{background:#D9CBFB}
+
+/* في بالي والمهام الفائتة */
+.mrow{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px;text-align:right;font-weight:600}
+.mi{padding:10px 0}.mi+.mi{border-top:1px solid rgba(142,136,181,.22)}
+.mi .chips{padding-top:8px}.mi .chips .pill{padding:0 14px}
+.mi>.open{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;text-align:right}
+.mi .turn{transform:rotate(-90deg);display:flex;color:var(--sub)}.mi [aria-expanded=true] .turn{transform:rotate(90deg)}

@@ -10,7 +10,7 @@
     cup: 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.500a2.250 2.250 0 0 1 0 4.500H16', star: 'M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z',
     gear: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3M15 5v4M9 10v4M15 15v4', repeat: 'M5 11V9a3 3 0 0 1 3-3h10M15 3l3 3-3 3M19 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3',
     bank: 'M4 10l8-5 8 5zM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16', phone: 'M8 3h8a1.500 1.500 0 0 1 1.500 1.500v15A1.500 1.500 0 0 1 16 21H8a1.500 1.500 0 0 1-1.500-1.500v-15A1.500 1.500 0 0 1 8 3zM11 18h2', people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.500 19a5.500 5.500 0 0 1 11 0M16 5.500a3 3 0 0 1 0 5.500M17 14a5.500 5.500 0 0 1 3.500 5',
-    into: 'M12 4v11M7 10.500l5 5 5-5M5 20h14', out: 'M12 16V5M7 9.500l5-5 5 5M5 20h14', gold: 'M7 10h10l3 8H4zM9 6h6l2 4H7z', swap: 'M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', bars: 'M5 20V11M12 20V5M19 20v-6', bin: 'M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13'
+    into: 'M12 4v11M7 10.500l5 5 5-5M5 20h14', out: 'M12 16V5M7 9.500l5-5 5 5M5 20h14', gold: 'M7 10h10l3 8H4zM9 6h6l2 4H7z', swap: 'M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', bulb: 'M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 0-3.500 10.900c.6.5.9 1.100.9 1.800v1.300h5.200v-1.300c0-.7.3-1.300.9-1.800A6 6 0 0 0 12 3.500z', bars: 'M5 20V11M12 20V5M19 20v-6', bin: 'M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13'
   };
   const I = (n, s, w) => `<svg width="${s || 22}" height="${s || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.7}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PATH[n]}"></path></svg>`;
   const SCENE = `<svg class="sc" viewBox="0 0 354 138" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8E7BEA"/><stop offset=".5" stop-color="#E9A3D6"/><stop offset="1" stop-color="#FFC9B5"/></linearGradient><linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9A6EE"/><stop offset="1" stop-color="#6C62BE"/></linearGradient><linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C4596"/><stop offset="1" stop-color="#211C52"/></linearGradient><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#1A1545" stop-opacity="0"/><stop offset="1" stop-color="#1A1545" stop-opacity=".85"/></linearGradient></defs><rect width="354" height="138" fill="url(#sky)"/><circle cx="262" cy="42" r="15" fill="#FFF1DC"/><path d="M0 92 38 66 66 78 118 24 150 58 172 46 226 90 270 68 354 100V138H0z" fill="url(#m1)"/><path d="M118 24 136 43 126 50 117 43 106 52 98 45z" fill="#F4EFFF"/><path d="M0 112 52 88 96 104 150 80 204 106 262 88 310 104 354 90V138H0z" fill="url(#m2)"/><rect width="354" height="138" fill="url(#sh)"/></svg>`;
@@ -58,11 +58,6 @@
   };
   // الشريط يتحرك من النسبة السابقة إلى الجديدة
   const slide = () => { const i = app.querySelector('[data-pct]'); if (!i) return; const v = +i.dataset.pct; if (lastPct !== null && lastPct !== v && i.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) i.animate([{ width: lastPct + '%' }, { width: v + '%' }], { duration: 450, easing: 'ease-out' }); lastPct = v; };
-  const late = () => {
-    const L = S.late(U.now);
-    if (!L.length) return '';
-    return `<section class="g box"><div class="row"><h2 class="h">باقي من قبل</h2>${L.length > 1 ? btn('moveall', 'انقلي الكل لليوم', 'link') : ''}</div>${L.map((t) => `<div class="task">${btn('edit', `<span class="grow">${esc(t.title)}</span>`, 'open', `data-id="${esc(t.id)}" data-d="${t.date}"`)}${btn('move', 'لليوم', 'pill', `data-id="${esc(t.id)}" aria-label="انقلي ${esc(t.title)} لليوم"`)}</div>`).join('')}</section>`;
-  };
   const habits = (iso) => {
     const L = S.habitsOn(iso).filter((h) => iso < U.now || !S.stopped(h)), future = iso > U.now;
     return `<section class="col" style="gap:8px"><div class="row" style="padding:0 4px"><h2 class="h">عاداتي</h2>${S.habits().length ? `<span>${btn('hopen', 'السجل', 'link', 'style="padding:0 10px"')}${btn('habits', 'تعديل', 'link', 'style="padding:0 10px"')}</span>` : ''}</div><div class="habits">${L.map((h) => {
@@ -71,7 +66,7 @@
     }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}${iso === U.now ? App.focusTile() : ''}</div></section>`;
   };
   const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="شو بدك تضيفي؟" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
-  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + monthCard(iso.slice(0, 7)) + late() : quick() + taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}`;
+  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.mindRow() + monthCard(iso.slice(0, 7)) + App.late() : quick() + taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}`;
 
   /* العروض */
   const V = {};
@@ -182,13 +177,15 @@ ${window.Sync.box()}`;
     if (v === 'add') { const t = document.getElementById('txt'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
   }
   let tt;
-  function say(msg, undo) {
+  // more: زر إضافي بجانب التراجع، مثل «خلّيها في بالي»
+  function say(msg, undo, more) {
     clearTimeout(tt);
-    toast.innerHTML = `<div><span>${esc(msg)}</span>${undo ? '<button type="button">تراجع</button>' : ''}</div>`;
-    if (undo) toast.querySelector('button').onclick = () => { if (typeof undo === 'function') undo(); else S.restore(undo); toast.innerHTML = ''; render(); };
+    toast.innerHTML = `<div><span>${esc(msg)}</span>${more ? `<button type="button" data-more>${more.t}</button>` : ''}${undo ? '<button type="button" data-undo>تراجع</button>' : ''}</div>`;
+    if (more) toast.querySelector('[data-more]').onclick = () => { toast.innerHTML = ''; more.fn(); };
+    if (undo) toast.querySelector('[data-undo]').onclick = () => { if (typeof undo === 'function') undo(); else S.restore(undo); toast.innerHTML = ''; render(); };
     tt = setTimeout(() => { toast.innerHTML = ''; }, undo ? 7000 : 3500);
   }
-  function commit(msg, undo) { if (S.save()) { if (msg) say(msg, undo); } else say('ما قدرت أحفظ على الجهاز. المساحة ممتلئة أو التصفح خاص.'); render(); }
+  function commit(msg, undo, more) { if (S.save()) { if (msg) say(msg, undo, more); } else say('ما قدرت أحفظ على الجهاز. المساحة ممتلئة أو التصفح خاص.'); render(); }
   // يرجع دالة التراجع، أو null إذا لم يُحفظ المال
   function store(L) {
     const snap = S.snapshot(), msnap = M.snapshot(), mon = L.filter((x) => x.kind === 'money');
@@ -207,6 +204,9 @@ ${window.Sync.box()}`;
     return () => { S.restore(snap); if (mon.length) M.restore(msnap); };
   }
 
+  // مهمة انكتبت بلا موعد ودخلت اليوم: نعرض نقلها إلى «في بالي»
+  const later = (x) => { if (!x.free || x.date !== U.now) return null; const id = S.data.tasks[S.data.tasks.length - 1].id; return { t: 'خلّيها في بالي', fn: () => A.tomind({ id }) }; };
+
   /* النوافذ */
   function open(html) { sheet.innerHTML = `<form method="dialog" class="col">${html}</form>`; sheet.on = {}; if (!sheet.open) sheet.showModal(); }
   const pick = (list, cur, name) => `<div class="chips" data-g="${name}">${list.map(([v, t]) => `<button type="button" class="pill" data-v="${v}" aria-pressed="${Array.isArray(cur) ? cur.includes(v) : cur === v}">${t}</button>`).join('')}</div>`;
@@ -222,7 +222,7 @@ ${window.Sync.box()}`;
 <label class="field">${r ? 'تبدأ من' : 'التاريخ'}<input name="date" type="date" required value="${t.date}"></label>
 <label class="field">الساعة${keep ? ` (الآن: ${S.when(t)})` : ''}<input name="time" type="time" value="${t.time || ''}"></label>
 <label class="field">التكرار<select name="rep">${[['', 'ما بتتكرر'], ['daily', 'كل يوم'], ['weekly', 'كل أسبوع'], ['monthly', 'كل شهر بنفس اليوم']].map(([v, x]) => `<option value="${v}" ${(r ? r.type : '') === v ? 'selected' : ''}>${x}</option>`).join('')}</select></label>${daysField(r)}
-${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}
+${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}${r || t.done[t.date] ? '' : '<button type="button" class="pill" data-x="mind">خلّيها في بالي، بلا موعد</button>'}
 <button class="cta" value="ok">حفظ</button><div class="row">${r ? '<button type="button" class="link danger" data-x="skip">احذفي هاليوم بس</button>' : '<span></span>'}<button type="button" class="link danger" data-x="del">${r ? 'احذفي كل التكرار' : 'حذف المهمة'}</button></div>`);
     sheet.on = {
       ok: (f) => {
@@ -235,6 +235,7 @@ ${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}
         if (f.time.value) Object.assign(t, { time: f.time.value.slice(0, 5), anchor: null, part: null }); else t.time = null;
         S.touch(t); commit('انحفظ التعديل', snap);
       },
+      mind: () => A.tomind({ id }),
       skip: () => { const snap = S.snapshot(); t.skip[iso] = true; S.touch(t); commit('انحذفت من هاليوم', snap); },
       del: () => { const snap = S.snapshot(); t.del = true; S.touch(t); commit('انحذفت المهمة', snap); }
     };
@@ -294,7 +295,7 @@ ${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}
 
   /* الأوامر */
   const step = (n) => { const v = cal(); U.sel = v === 'day' ? C.add(U.sel, n) : v === 'week' ? C.add(U.sel, 7 * n) : C.addMonths(U.sel, v === 'month' ? n : 12 * n); U.chart = null; render(); };
-  const move = (L) => { const snap = S.snapshot(); L.forEach((t) => { t.date = U.now; S.touch(t); }); commit(L.length > 1 ? 'انتقلت المهام لليوم' : 'انتقلت لليوم', snap); };
+  const move = (L) => { const snap = S.snapshot(); L.forEach((t) => S.toDay(t, U.now)); commit(L.length > 1 ? 'انتقلت المهام لليوم' : 'انتقلت لليوم', snap); };
   const F = {};
   const A = {
     go: (d) => go(d.v), jump, hedit: (d) => editHabit(d.id), step: (d) => step(+d.n), today: () => { U.sel = U.now; render(); },
@@ -310,12 +311,12 @@ ${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}
     mkind: (d) => { U.pick[d.i] = Object.assign({}, U.pick[d.i], { mk: d.k }); render(); }, mplace: (d) => { U.pick[d.i] = Object.assign({}, U.pick[d.i], { place: d.k }); render(); },
     ampm: (d) => { U.pick[d.i] = Object.assign({}, U.pick[d.i], { pm: d.pm === '1' }); render(); },
 saveall: () => {
-      const L = items(), real = L.filter((x) => !(noMoney && x.kind === 'money')), undo = store(real), one = real.length === 1 && real[0].kind === 'task' ? real[0].date : null;
+      const L = items(), real = L.filter((x) => !(noMoney && x.kind === 'money')), undo = store(real), more = real.length === 1 ? later(real[0]) : null, one = real.length === 1 && real[0].kind === 'task' ? real[0].date : null;
       if (!undo) return;
       U.text = U.text.split('\n').filter((l) => l.trim()).filter((l, i) => noMoney && L[i].kind === 'money').join('\n'); U.pick = {};
       if (one) U.sel = one;
       if (!U.text) { U.view = one ? 'day' : U.back; scrollTo(0, 0); }
-      commit(U.text ? 'انحفظ الباقي. المصاريف بتنحفظ من الآيفون' : real.length > 1 ? 'انحفظوا كلهم' : 'انحفظت', undo);
+      commit(U.text ? 'انحفظ الباقي. المصاريف بتنحفظ من الآيفون' : real.length > 1 ? 'انحفظوا كلهم' : more ? 'انضافت لليوم' : 'انحفظت', undo, more);
     },
     hijri: (d) => { S.data.set.hijri = Math.max(-1, Math.min(1, S.data.set.hijri + +d.n)); commit(); },
     export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.snapshot()], { type: 'application/json' })); a.download = `planner-backup-${U.now}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
@@ -332,7 +333,7 @@ saveall: () => {
     const x = P.parseLine(v, { today: U.now, base: U.sel });
     U.draft = '';
     if (x.kind === 'money' || x.ask || !x.title || x.repeat) { U.text = v; go('add'); return; }
-    const undo = store([x]); commit(x.date === U.sel ? 'انضافت' : 'انضافت ليوم ' + dayTitle(x.date), undo);
+    const undo = store([x]); const more = later(x); commit(more ? 'انضافت لليوم' : x.date === U.sel ? 'انضافت' : 'انضافت ليوم ' + dayTitle(x.date), undo, more);
   });
   app.addEventListener('change', (e) => {
     const k = e.target.dataset.s, s = S.data.set;
