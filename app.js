@@ -290,7 +290,8 @@ ${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}
     chart: (d) => { U.chart = +d.m; render(); },
     done: (d) => { const t = S.task(d.id); if (t.done[d.d]) delete t.done[d.d]; else t.done[d.d] = true; S.touch(t); commit(App.goalDone(t, !!t.done[d.d])); },
     edit: (d) => editTask(d.id, d.d), move: (d) => move([S.task(d.id)]), moveall: () => move(S.late(U.now)),
-    habit: (d) => { const h = S.habit(d.id); if (h.log[d.d]) delete h.log[d.d]; else h.log[d.d] = 'done'; S.touch(h); commit(); },
+    // ضغطة: تم، والثانية: راحة، والثالثة: فارغة
+    habit: (d) => { const h = S.habit(d.id), snap = S.snapshot(), v = h.log[d.d]; if (v === 'rest') delete h.log[d.d]; else h.log[d.d] = v ? 'rest' : 'done'; S.touch(h); if (v === 'done') commit('راحة. السلسلة ما بتنكسر', snap); else commit(); },
     habits: listHabits, newhabit: () => editHabit(),
     kind: (d) => { U.pick[d.i] = Object.assign({}, U.pick[d.i], { kind: d.k }); render(); },
     mkind: (d) => { U.pick[d.i] = Object.assign({}, U.pick[d.i], { mk: d.k }); render(); }, mplace: (d) => { U.pick[d.i] = Object.assign({}, U.pick[d.i], { place: d.k }); render(); },
