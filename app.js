@@ -7,7 +7,7 @@
     cal: 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8', goal: 'M6 21V4M6 5h12l-3 4 3 4H6', wallet: 'M4 7h16v12H4zM4 7l11-3v3M20 11h-5v4h5',
     book: 'M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13', plus: 'M12 5v14M5 12h14', next: 'M15 5l-7 7 7 7', prev: 'M9 5l7 7-7 7', tick: 'M5 12.5l4.5 4.5L19 7.5',
     walk: 'M13 4.5a1 1 0 1 0 .01 0M9 21l2.5-6 3 2.5V21M7 12l2-3.5 4-.5 1.5 3 3 1.5M12.5 8l-1.5 7', chat: 'M4 5h16v11H11l-4 4v-4H4zM8 9.5h8M8 12.5h5', pen: 'M5 19l1-4L16 5l3 3L9 18z',
-    cup: 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.500a2.250 2.250 0 0 1 0 4.500H16', moon: 'M19 14.500A8 8 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500z', star: 'M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z',
+    cup: 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.500a2.250 2.250 0 0 1 0 4.500H16', moon: 'M19 14.500A8 8 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500z', beads: 'M20 14A7.500 7.500 0 1 1 10.500 4.500 6 6 0 0 0 20 14zM17 3.500v4M15 5.500h4', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400', x: 'M6 6l12 12M18 6L6 18', reset: 'M4.500 12a7.500 7.500 0 1 0 2.200-5.300M4.500 4v4h4', lines: 'M5 7h14M5 12h14M9 17h10', star: 'M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z',
     gear: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3M15 5v4M9 10v4M15 15v4', repeat: 'M5 11V9a3 3 0 0 1 3-3h10M15 3l3 3-3 3M19 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3',
     bank: 'M4 10l8-5 8 5zM6 10v7M10 10v7M14 10v7M18 10v7M4 20h16', phone: 'M8 3h8a1.500 1.500 0 0 1 1.500 1.500v15A1.500 1.500 0 0 1 16 21H8a1.500 1.500 0 0 1-1.500-1.500v-15A1.500 1.500 0 0 1 8 3zM11 18h2', people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.500 19a5.500 5.500 0 0 1 11 0M16 5.500a3 3 0 0 1 0 5.500M17 14a5.500 5.500 0 0 1 3.500 5',
     into: 'M12 4v11M7 10.500l5 5 5-5M5 20h14', out: 'M12 16V5M7 9.500l5-5 5 5M5 20h14', gold: 'M7 10h10l3 8H4zM9 6h6l2 4H7z', swap: 'M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', bulb: 'M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 0-3.500 10.900c.6.5.9 1.100.9 1.800v1.300h5.200v-1.300c0-.7.3-1.300.9-1.800A6 6 0 0 0 12 3.500z', bars: 'M5 20V11M12 20V5M19 20v-6', bin: 'M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13'
@@ -55,10 +55,10 @@
     return `<section class="col" style="gap:8px"><div class="row" style="padding:0 4px"><h2 class="h">عاداتي</h2>${S.habits().length ? `<span>${btn('hopen', 'السجل', 'link', 'style="padding:0 10px"')}${btn('habits', 'تعديل', 'link', 'style="padding:0 10px"')}</span>` : ''}</div><div class="habits">${L.map((h) => {
       const v = h.log[iso], k = S.streak(h, U.now);
       return btn('habit', `<span class="g"><span class="t ${h.color}">${I(h.icon, 24)}</span>${v ? `<span class="ok">${v === 'done' ? I('tick', 13, 3) : 'ز'}</span>`.replace('>ز<', ' style="font-size:16px;line-height:1">–<') : ''}</span><span>${esc(h.title)}</span>${v === 'rest' ? '<small>راحة</small>' : k > 1 ? `<small>${k} متتالية</small>` : ''}`, 'habit' + (v === 'rest' ? ' rest' : ''), `data-id="${esc(h.id)}" data-d="${iso}" aria-pressed="${v === 'done'}" ${future ? 'disabled' : ''}`);
-    }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}${iso === U.now ? App.focusTile() : ''}</div></section>`;
+    }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}</div></section>`;
   };
   const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="شو بدك تضيفي؟" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
-  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.mindRow() + App.skyCard(iso.slice(0, 7)) + App.late() : quick() + taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}`;
+  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.mindRow() + App.wird() + App.skyCard(iso.slice(0, 7)) + App.late() : quick() + taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}`;
 
   /* العروض */
   const V = {};
@@ -147,9 +147,9 @@
 ${App.alerts()}<section class="g box"><h2 class="h">نسخة احتياطية</h2><p class="s">احفظي نسخة كل فترة، حتى لو المزامنة شغّالة.${noMoney ? '' : ' المال إله نسخة لحاله من إعدادات المال.'}</p><div class="chips" style="padding:10px 0">${btn('export', 'حفظ نسخة', 'pill')}${btn('import', 'استرجاع نسخة', 'pill')}</div><input id="file" type="file" accept=".json,application/json" hidden></section>
 ${window.Sync.box()}`;
   };
-  const NAV = [['cal', 'التقويم', 'cal'], ['goals', 'الأهداف', 'goal'], ['money', 'المال', 'wallet'], ['focus', 'التركيز', 'clock']].filter((x) => !(noMoney && x[0] === 'money'));
+  const NAV = [['cal', 'التقويم', 'cal'], ['goals', 'الأهداف', 'goal'], ['money', 'المال', 'wallet'], ['dhikr', 'الأذكار', 'beads']].filter((x) => !(noMoney && x[0] === 'money'));
   const isCal = () => ['day', 'week', 'month', 'year'].includes(U.view);
-  const navBtn = (x, cls) => btn('go', I(x[2]) + x[1], cls, `data-v="${x[0] === 'cal' ? 'day' : x[0]}" ${(x[0] === 'cal' ? isCal() : U.view === x[0] || (x[0] === 'money' && U.view.startsWith('m-'))) ? 'aria-current="page"' : ''}`);
+  const navBtn = (x, cls) => btn('go', I(x[2]) + x[1], cls, `data-v="${x[0] === 'cal' ? 'day' : x[0]}" ${(x[0] === 'cal' ? isCal() : U.view === x[0] || (x[0] === 'money' && U.view.startsWith('m-')) || (x[0] === 'dhikr' && U.view.startsWith('d-'))) ? 'aria-current="page"' : ''}`);
   function render() { if (App.drag) return; // لا نغيّر الصفحة تحت الإصبع أثناء السحب
    
     const f = document.activeElement, key = f && app.contains(f) ? { id: f.id, a: f.dataset.a, attrs: ['id', 'd', 'v', 'n', 'm', 'i', 'k', 'pm'].map((k) => f.dataset[k]) } : null;

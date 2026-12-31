@@ -1,6 +1,6 @@
 /* المزامنة بين الأجهزة. البيانات تُشفّر على الجهاز قبل إرسالها، والمال لا يدخل هنا أبداً */
 (function (root) {
-  const LISTS = ['tasks', 'habits', 'goals', 'focus'], MAPS = ['done', 'skip', 'log', 'ord'];
+  const LISTS = ['tasks', 'habits', 'goals', 'focus', 'dhikr', 'dtext'], MAPS = ['done', 'skip', 'log', 'ord'];
   const st = (v) => JSON.stringify(v === undefined ? null : v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, y) => { o[y] = x[y]; return o; }, {}) : x));
   const eq = (a, b) => st(a) === st(b);
   const byId = (L) => new Map(L.map((x) => [x.id, x]));
@@ -13,7 +13,8 @@
     if (!l) return b && !r.del ? Object.assign({}, r, { del: true, at: Date.now() }) : r;
     if (eq(l, r)) return r;
     const win = l.at !== r.at ? (l.at > r.at ? l : r) : st(l) > st(r) ? l : r;
-    if (!b) return win;
+    // يوم الأذكار له نفس المعرّف في كل جهاز، فندمج ما في الجهازين حتى قبل أول مزامنة
+    if (!b) { if (!/^\d{4}-\d{2}-\d{2}$/.test(l.id)) return win; b = {}; }
     const pick = (x, y, z, w) => (eq(y, x) ? z : eq(z, x) ? y : w), out = {};
     new Set(Object.keys(l).concat(Object.keys(r))).forEach((k) => {
       if (MAPS.includes(k)) {

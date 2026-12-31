@@ -1,4 +1,4 @@
-/* الأهداف والتركيز */
+/* الأهداف */
 (function () {
   const X = window.App, { C, S, U, V, A, F, I, btn, esc, gear, open, top, sheet, say, commit, render, go, when } = X;
   const HEX = { vi: '#6A41EE', pi: '#E23A76', am: '#C4660A', bl: '#2F80F0' };
@@ -143,37 +143,4 @@
   document.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse' && letGo(true)) { eat = true; setTimeout(() => { eat = false; }, 0); } });
   document.addEventListener('click', (e) => { if (eat) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
   document.addEventListener('contextmenu', (e) => { if (P || wait) e.preventDefault(); });
-
-  /* مؤقت التركيز: يُحسب من وقت الانتهاء، فلا يتأثر بقفل الشاشة أو إغلاق التطبيق */
-  const FK = 'planner.focus.v1';
-  let T = { len: 25, label: '', end: null, left: null };
-  try { const x = JSON.parse(localStorage.getItem(FK)); if (x && x.len > 0 && x.len <= 180) T = { len: Math.floor(x.len), label: String(x.label || '').slice(0, 80), end: +x.end || null, left: +x.left > 0 ? Math.min(+x.left, x.len * 60) : null }; } catch (e) { /* بداية جديدة */ }
-  const keep = () => { try { localStorage.setItem(FK, JSON.stringify(T)); } catch (e) { /* المؤقت يعمل بدون حفظ */ } };
-  const left = () => (T.end ? Math.max(0, Math.ceil((T.end - Date.now()) / 1000)) : T.left || T.len * 60);
-  const clock = () => { const s = left(); return C.pad(Math.floor(s / 60)) + ':' + C.pad(s % 60); };
-  const today = () => S.all('focus').filter((f) => f.date === U.now).reduce((a, f) => a + f.min, 0);
-  const focusCard = () => `<section class="g pc"><div class="row"><span class="t bl">${I('clock')}</span><div class="grow"><b class="clock" data-clock role="timer" aria-label="الوقت الباقي">${clock()}</b><span class="s">${T.end ? 'مركّزة' + (T.label ? ' على ' + esc(T.label) : '') : T.left ? 'متوقفة مؤقتاً' : 'جلسة تركيز' + (T.label ? '، ' + esc(T.label) : '')}</span></div>${btn('focus', T.end ? 'وقفي' : T.left ? 'كمّلي' : 'ابدئي', 'pill dark')}</div><div class="row"><span class="s">${today() ? `ركّزتِ اليوم ${today()} دقيقة` : 'ما في جلسات اليوم لسا'}</span>${T.end || T.left ? btn('fstop', 'إنهاء الجلسة', 'link') : btn('fset', 'المدة والموضوع', 'link')}</div></section>`;
-  V.focus = () => {
-    const L = S.all('focus').filter((f) => f.date === U.now).reverse();
-    return `<header class="head"><h1>التركيز</h1><div class="acts">${gear()}</div></header>${focusCard()}${L.length ? `<section class="g box"><h2 class="h">جلسات اليوم</h2>${L.map((f) => `<div class="li"><span class="grow">${esc(f.label || 'بدون موضوع')}</span><span class="s">${f.min} دقيقة</span></div>`).join('')}</section>` : ''}`;
-  };
-  X.focusTile = () => btn('go', `<span class="g"><span class="t bl">${I('clock', 24)}</span></span><span>تركيز</span>${T.end || T.left ? `<small data-clock>${clock()}</small>` : today() ? `<small>${today()} دقيقة</small>` : ''}`, 'habit', 'data-v="focus"');
-  A.focus = () => { if (T.end) { T.left = left(); T.end = null; } else { T.end = Date.now() + left() * 1000; T.left = null; } keep(); render(); };
-  const log = (min, date) => { if (min > 0) { S.put('focus', { date, min, label: T.label }); S.save(); } };
-  // إنهاء مبكر يحفظ الدقائق التي مرّت فعلاً
-  A.fstop = () => { const snap = S.snapshot(), old = Object.assign({}, T, { left: left(), end: null }), min = Math.floor((T.len * 60 - left()) / 60); log(min, U.now); T.end = T.left = null; keep(); render(); say(min ? `انحفظت ${min} دقيقة` : 'انتهت الجلسة', () => { S.restore(snap); T = old; keep(); }); };
-  A.fset = () => {
-    const L = [15, 25, 45, 60];
-    open(`${top('جلسة التركيز')}${field('كم دقيقة؟', `<select name="len">${(L.includes(T.len) ? L : L.concat(T.len)).map((n) => `<option value="${n}" ${n === T.len ? 'selected' : ''}>${n} دقيقة</option>`).join('')}</select>`)}${field('على شو؟ (اختياري)', `<input name="label" maxlength="80" value="${esc(T.label)}">`)}<button class="cta" value="ok">حفظ</button>`);
-    sheet.on = { ok: (f) => { T.len = +f.len.value; T.label = f.label.value.trim(); keep(); render(); } };
-  };
-  function tick() {
-    if (!T.end) return;
-    if (T.end > Date.now()) { document.querySelectorAll('[data-clock]').forEach((e) => { e.textContent = clock(); }); return; }
-    const d = new Date(T.end), min = T.len; log(min, d.getFullYear() + '-' + C.pad(d.getMonth() + 1) + '-' + C.pad(d.getDate())); T.end = T.left = null; keep();
-    if (sheet.open) { say('خلصت جلسة التركيز، خدي استراحة'); return; }
-    render();
-    open(`<div style="text-align:center;padding:18px 0" class="col"><span class="t vi" style="margin:auto;width:72px;height:72px;border-radius:24px">${I('tick', 38, 2.6)}</span><h2 style="font-size:26px">خلصت الجلسة</h2><p>ركّزتِ ${min} دقيقة${T.label ? ' على ' + esc(T.label) : ''}. خدي استراحة.</p></div><button type="button" class="cta" data-x="close">تمام</button>`);
-  }
-  setInterval(tick, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); }); setTimeout(tick, 0);
 })();
