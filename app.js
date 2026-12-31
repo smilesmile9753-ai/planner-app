@@ -58,7 +58,7 @@
     }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}</div></section>`;
   };
   const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="شو بدك تضيفي؟" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
-  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.mindRow() + App.wird() + App.skyCard(iso.slice(0, 7)) + App.late() : quick() + taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}${App.mood(iso)}`;
+  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.late() + habits(iso) + App.wird() + App.mindRow() : quick() + taskBox(iso, title) + habits(iso)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${iso === U.now ? App.skyCard(iso.slice(0, 7)) : ''}${App.mood(iso)}`;
 
   /* العروض */
   const V = {};
