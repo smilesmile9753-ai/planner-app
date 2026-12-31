@@ -78,14 +78,14 @@
     if (type === 'fx') body = field('شو أعطيتِ؟', sel('cur', [['USD', 'دولار، وأخذت شيكل'], ['ILS', 'شيكل، وأخذت دولار']], v.cur || 'USD')) + `<div class="two">${field('أعطيتُ', amount(v.amt))}${field('أخذتُ', amount(v.amt2, 'amt2'))}</div><p class="s" data-rate></p>` + field('مكان الشيكل', sel('place', Object.entries(M.PLACES), (v.cur === 'ILS' ? v.place : v.to) || 'bank')) + field('مال مين؟', sel('owner', owners(true), v.owner || 'me'));
     if (/^(deposit|withdraw|borrow|giveback)$/.test(type)) body = personF('حساب مين؟', v.owner) + amtCur(v) + placeF(v);
     if (type === 'lend') body = whoF(v.who) + field('من مال مين؟', sel('owner', owners(true), v.owner || 'me')) + amtCur(v) + placeF(v, 'من وين؟');
-    if (type === 'debt') body = field('الدين', sel('dir', [['in', 'إلي عند الناس'], ['out', 'عليّ للناس']], v.dir || 'in')) + field(`صاحب المال`, sel('owner', [['', 'شخص ما إله حساب عندي'], ...owners(true)], op ? v.owner || '' : 'me'), 'data-downer') + whoF(v.who) + amtCur(v);
+    if (type === 'debt') body = field('الدين', sel('dir', [['in', 'إلي عند الناس'], ['out', 'عليّ للناس']], v.dir || 'in')) + field(`صاحب المال`, sel('owner', [['', 'شخص ما إله حساب عندي'], ...owners(true)], op ? v.owner || '' : 'me'), 'data-downer') + whoF(v.who) + amtCur(v) + field('وين دخل المبلغ؟', sel('got', [...Object.entries(M.PLACES), ['', 'ما دخل رصيدي (شراء بالدين، أو دين من قبل)']], v.got || ''), 'data-got');
     if (type === 'collect' || type === 'settle') {
       const L = loanList(type, op).filter((l) => !pre || !pre.who || l.who.trim() === pre.who);
       if (!L.length) { open(`${top(T.t)}<p>${type === 'collect' ? 'ما في ديون إلك أو للأمانات عند الناس.' : 'ما في ديون عليكِ لأشخاص بدون حساب.'}</p>`); return; }
       const cur = L.find((l) => l.op.id === v.debt) || L[0];
       body = field('أي دين؟', sel('debt', L.map((l) => [l.op.id, `${l.who}${type === 'collect' ? (l.owner === 'me' ? '، من مالي' : '، من أمانة ' + M.name(l.owner)) : ''}، باقي ${M.fmt(l.left + (op && op.debt === l.op.id ? op.amt : 0), l.op.cur)}`]), cur.op.id)) + field('المبلغ', amount(v.amt || cur.left)) + placeF(v, type === 'collect' ? 'لوين رجع؟' : 'من وين دفعتِ؟');
     }
-    open(`${top(op ? 'تعديل: ' + T.t : T.t)}${body}${field('ملاحظة (اختياري)', `<input name="note" maxlength="200" value="${esc(v.note || '')}">`)}${field('التاريخ', `<input name="date" type="date" required value="${v.date || U.now}">`)}${ERR}<button class="cta" value="ok">حفظ</button>${op ? '<button type="button" class="link danger" data-x="del">حذف العملية</button>' : ''}`);
+    open(`${top(op ? 'تعديل: ' + T.t : v.title || T.t)}${body}${field('ملاحظة (اختياري)', `<input name="note" maxlength="200" value="${esc(v.note || '')}">`)}${field('التاريخ', `<input name="date" type="date" required value="${v.date || U.now}">`)}${ERR}<button class="cta" value="ok">حفظ</button>${op ? '<button type="button" class="link danger" data-x="del">حذف العملية</button>' : ''}`);
     const f = sheet.firstElementChild.elements;
     const sync = () => {
       const np = sheet.querySelector('[data-newp]'), who = sheet.querySelector('[data-who]');
@@ -93,7 +93,7 @@
       let cur = f.cur ? f.cur.value : 'ILS';
       if (f.debt) { const l = M.state().by[f.debt.value]; if (l) cur = l.op.cur; }
       if (f.place && type !== 'fx' && type !== 'move') { if (cur === 'USD') f.place.value = 'bank'; f.place.disabled = cur === 'USD'; }
-      if (type === 'debt') { const o = f.dir.value === 'out'; [...f.owner.options].forEach((x) => { x.hidden = x.disabled = o ? x.value === 'me' : x.value === ''; }); if (f.owner.selectedOptions[0].disabled) f.owner.value = o ? '' : 'me'; who.hidden = o && f.owner.value !== ''; }
+      if (type === 'debt') { const o = f.dir.value === 'out'; [...f.owner.options].forEach((x) => { x.hidden = x.disabled = o ? x.value === 'me' : x.value === ''; }); if (f.owner.selectedOptions[0].disabled) f.owner.value = o ? '' : 'me'; who.hidden = o && f.owner.value !== ''; const g = sheet.querySelector('[data-got]'), j = [...f.got.options].find((x) => x.value === 'jawwal'); g.style.display = o && f.owner.value === '' ? '' : 'none'; j.hidden = j.disabled = cur === 'USD'; if (cur === 'USD' && f.got.value === 'jawwal') f.got.value = 'bank'; if (v.title) f.dir.closest('.field').style.display = f.owner.closest('.field').style.display = 'none'; }
       if (type === 'fx') { const a = M.num(f.amt.value), b = M.num(f.amt2.value); sheet.querySelector('[data-rate]').textContent = a && b ? 'سعر الدولار: ' + (f.cur.value === 'USD' ? b / a : a / b).toFixed(3) + ' شيكل' : ''; }
     };
     sync();
@@ -105,7 +105,7 @@
         const o = { type, amt: a, date: f.date.value, note: f.note.value.trim(), cur: f.cur ? f.cur.value : 'ILS', place: f.place ? f.place.value : 'bank' };
         if (f.owner) o.owner = f.owner.value || null;
         if (f.cat) o.cat = f.cat.value; if (f.who) o.who = f.who.value.trim(); if (f.dir) o.dir = f.dir.value;
-        if (type === 'debt' && o.dir === 'out' && o.owner) o.who = '';
+        if (type === 'debt') { if (o.dir === 'out' && o.owner) o.who = ''; o.got = o.dir === 'out' && !o.owner ? f.got.value || null : null; }
         if (type === 'move') o.to = o.place === 'bank' ? 'jawwal' : 'bank';
         if (type === 'fx') { o.amt2 = M.cents(f.amt2.value); if (!o.amt2) return fail('اكتبي المبلغين'); o.cur2 = o.cur === 'USD' ? 'ILS' : 'USD'; if (o.cur === 'USD') { o.to = o.place; o.place = 'bank'; } else o.to = 'bank'; }
         if (f.debt) { o.debt = f.debt.value; o.cur = M.state().by[o.debt].op.cur; o.owner = null; }
@@ -123,6 +123,8 @@
   A.mnew = () => { open(`${top('عملية جديدة')}<div>${['expense', 'income', 'move', 'fx', 'deposit', 'withdraw', 'borrow', 'giveback', 'lend', 'collect'].map(typeBtn).join('')}</div><h2 class="h">للبداية بس</h2><div>${['open', 'debt'].map(typeBtn).join('')}</div>`); sheet.on = { t: (k) => opForm(k) }; };
   const typeBtn = (k) => `<button type="button" class="li" data-x="t:${k}"><span class="t ${LOOK[k][1]}">${I(LOOK[k][0])}</span><span class="grow">${M.TYPES[k].t}<br><span class="s">${M.TYPES[k].d}</span></span></button>`;
   A.mop = (d) => opForm(d.k, null, d.o ? { owner: d.o } : d.w ? { who: d.w } : null);
+  // دين ثانٍ لنفس الشخص من بطاقته، والاسم جاهز
+  A.mdebt = (d) => (d.o ? opForm('borrow', null, { owner: d.o }) : d.k === 'collect' ? opForm('lend', null, { who: d.w }) : opForm('debt', null, { dir: 'out', who: d.w, got: 'bank', title: 'دين جديد عليّ' }));
   A.medit = (d) => {
     const o = M.find('ops', d.id); if (o.type === 'fx' || !o.cur2) return opForm(o.type, o);
     // دفعة دين بعملة ثانية، منقولة من «حساباتي»
@@ -133,9 +135,9 @@
 
   const opRow = (o, s, mine) => {
     const P = M.PLACES, l = s.by[o.debt], c = o.cur, own = !mine && o.owner && o.owner !== 'me' ? M.name(o.owner) : '';
-    const flat = mine && /^(borrow|giveback)$/.test(o.type), minus = !flat && /^(expense|withdraw|lend|settle|giveback)$/.test(o.type), plus = !flat && /^(income|deposit|open|collect|borrow)$/.test(o.type);
-    const title = o.type === 'expense' || o.type === 'income' ? esc(o.note || M.cat(o.type === 'expense' ? 'out' : 'in', o.cat)) : M.TYPES[o.type].t + (o.who || (l && l.who) || own ? '، ' + esc(o.who || (l && l.who) || own) : '');
-    const sub = [o.type === 'move' ? `من ${P[o.place]} إلى ${P[o.to]}` : o.type === 'debt' ? (o.dir === 'in' ? 'إلي' : 'عليّ') : P[o.type === 'fx' && c === 'USD' ? o.to : o.place], when(o.date)].join('، ');
+    const flat = mine && /^(borrow|giveback)$/.test(o.type), minus = !flat && /^(expense|withdraw|lend|settle|giveback)$/.test(o.type), plus = !flat && (/^(income|deposit|open|collect|borrow)$/.test(o.type) || !!o.got);
+    const title = o.type === 'expense' || o.type === 'income' ? esc(o.note || M.cat(o.type === 'expense' ? 'out' : 'in', o.cat)) : (o.got ? 'دين جديد' : M.TYPES[o.type].t) + (o.who || (l && l.who) || own ? '، ' + esc(o.who || (l && l.who) || own) : '');
+    const sub = [o.type === 'move' ? `من ${P[o.place]} إلى ${P[o.to]}` : o.type === 'debt' ? (o.dir === 'in' ? 'إلي' : o.got ? 'عليّ، دخل ' + P[o.got] : 'عليّ') : P[o.type === 'fx' && c === 'USD' ? o.to : o.place], when(o.date)].join('، ');
     const val = o.type === 'fx' ? m(-o.amt, c) + m(o.amt2, o.cur2, true) : m(minus ? -o.amt : o.amt, c, plus);
     return li(LOOK[o.type][0], LOOK[o.type][1], title, sub, plus ? `<span class="plus-v">${val}</span>` : val, 'medit', `data-id="${esc(o.id)}"`);
   };
@@ -148,17 +150,17 @@
     return `<section class="g pc" aria-label="تذكير اشتراك"><div class="row"><span class="t ${n < 0 ? 'pi' : 'am'}">${I('repeat')}</span><span class="grow">${esc(s.name)}<br><span class="s"${n < 0 ? ' style="color:#B3134F;font-weight:600"' : ''}>${n < 0 ? 'فات موعده، ' + when(s.next) : n === 0 ? 'اليوم' : n === 1 ? 'بكرا' : n === 2 ? 'بعد يومين' : `بعد ${n} أيام`}</span></span><b style="font-weight:600">${m(s.amt, s.cur)}</b></div><div class="chips">${btn('subpay', 'دفعتُ', 'pill dark', `data-id="${esc(s.id)}"`)}${btn('suboff', 'ألغيتُ', 'pill', `data-id="${esc(s.id)}"`)}</div></section>`;
   };
   V.money = guard(() => {
-    const s = M.state(), n = M.net(s), pl = M.places(s), ops = M.ops(), ap = M.approx(n), others = { USD: 0, ILS: 0 }, inn = { USD: 0, ILS: 0 }, out = { USD: 0, ILS: 0 }, g = M.goldSum();
+    const s = M.state(), n = M.net(s), pl = M.places(s), ops = M.ops(), my = s.bal.me, mine = { USD: my.bank.USD + my.jawwal.USD, ILS: my.bank.ILS + my.jawwal.ILS }, ap = M.approx(n), others = { USD: 0, ILS: 0 }, inn = { USD: 0, ILS: 0 }, out = { USD: 0, ILS: 0 }, g = M.goldSum();
     M.people().forEach((p) => { const h = M.person(p.id, s).held; others.USD += h.USD; others.ILS += h.ILS; });
     s.loans.forEach((l) => { (l.dir === 'in' ? inn : out)[l.op.cur] += l.dir === 'in' && l.owner !== 'me' ? 0 : l.left; });
     for (const k in s.owe) { out.USD += s.owe[k].USD; out.ILS += s.owe[k].ILS; }
     const gm = Object.values(g).reduce((a, b) => a + b, 0) / 1000;
     return `<header class="head"><div><h1>المال</h1><span class="s">محفوظ على هذا الجهاز بس</span></div><div class="acts">${btn('mnew', I('plus', 18, 2.2) + 'عملية', 'g pill new')}${gear()}</div></header>
-<section class="net"><h2 style="font-size:14px;font-weight:500">صافي أموالي</h2><div class="big">${m(n.USD, 'USD')}${m(n.ILS, 'ILS')}</div>${ap === null ? btn('mrate', 'حددي سعر الدولار ليبين المجموع التقريبي', 'link') : `<p>تقريباً ${m(ap * 100, 'ILS')}</p>${btn('mrate', `<span>سعر الدولار: <bdi>${M.data.rate}</bdi> شيكل</span>${I('pen', 16)}`, 'rate', `aria-label="تعديل سعر الدولار، الآن ${M.data.rate} شيكل"`)}`}</section>
+<section class="net"><h2 style="font-size:15px;font-weight:600">صافي أموالي</h2><div class="big">${m(n.ILS, 'ILS')}${m(n.USD, 'USD')}</div>${ap === null ? btn('mrate', 'حددي سعر الدولار ليبين المجموع التقريبي', 'link') : `<p>تقريباً ${m(ap * 100, 'ILS')}</p>${btn('mrate', `<span>سعر الدولار: <bdi>${M.data.rate}</bdi> شيكل</span>${I('pen', 16)}`, 'rate', `aria-label="تعديل سعر الدولار، الآن ${M.data.rate} شيكل"`)}`}<p class="why">مع اللي إلي عند الناس، وبدون اللي عليّ</p></section>
+<section class="g box mine"><div class="row"><h2 class="h">أموالي</h2><b class="tot">${m(mine.ILS, 'ILS')}${m(mine.USD, 'USD')}</b></div><div><span>البنك</span><b>${m(my.bank.ILS, 'ILS')}${m(my.bank.USD, 'USD')}</b></div><div><span>جوال باي</span><b>${m(my.jawwal.ILS, 'ILS')}</b></div></section>
 ${ops.length ? '' : `<section class="g box" style="padding-bottom:14px"><h2 class="h">ابدئي برصيدك</h2><p class="s">سجّلي المال الموجود معك اليوم، وبعدها كل عملية بتغيّر الرصيد لحالها.</p><div class="chips" style="padding-top:10px">${btn('mop', 'رصيد افتتاحي', 'pill dark', 'data-k="open"')}${btn('mop', 'دين من قبل', 'pill', 'data-k="debt"')}${btn('mimport', 'نقل من حساباتي', 'pill')}</div></section>`}
 ${M.due(U.now).map(subRow).join('')}
-<div class="row" style="padding:0 4px"><h2 class="h">وين المصاري</h2><span class="s">مع مال الآخرين</span></div><div class="two"><section class="g"><span class="row" style="justify-content:flex-start"><span class="t bl">${I('bank')}</span>البنك</span><b>${m(pl.bank.USD, 'USD')}${m(pl.bank.ILS, 'ILS')}</b></section><section class="g"><span class="row" style="justify-content:flex-start"><span class="t pi">${I('phone')}</span>جوال باي</span><b>${m(pl.jawwal.ILS, 'ILS')}</b></section></div>
-<section class="g box"><h2 class="h">حسابات منفصلة</h2>${li('people', 'vi', 'حسابات الآخرين', 'مالهم اللي عندك', pair(others), 'go', 'data-v="m-people"')}${li('into', 'bl', 'إلي عند الناس', '', pair(inn), 'go', 'data-v="m-debts"')}${li('out', 'pi', 'عليّ للناس', '', pair(out), 'go', 'data-v="m-debts"')}${li('gold', 'am', 'الذهب', 'ما بيدخل بالمجموع', gm ? gm + ' غرام' : '<span class="s">ما في</span>', 'go', 'data-v="m-gold"')}</section>
+<section class="g box"><h2 class="h">حسابات منفصلة</h2>${li('people', 'vi', 'مال الآخرين عندي', others.ILS || others.USD ? `مع مالك، في البنك ${line(pl.bank)}${pl.jawwal.ILS ? '، وجوال باي ' + m(pl.jawwal.ILS, 'ILS') : ''}` : 'حساباتهم المنفصلة', pair(others), 'go', 'data-v="m-people"')}${li('into', 'bl', 'إلي عند الناس', '', pair(inn), 'go', 'data-v="m-debts"')}${li('out', 'pi', 'عليّ للناس', '', pair(out), 'go', 'data-v="m-debts"')}${li('gold', 'am', 'الذهب', 'ما بيدخل بالمجموع', gm ? gm + ' غرام' : '<span class="s">ما في</span>', 'go', 'data-v="m-gold"')}</section>
 <section class="g box"><div class="row"><h2 class="h">آخر العمليات</h2>${ops.length > 6 ? btn('go', 'الكل', 'link', 'data-v="m-ops"') : ''}</div>${ops.slice(0, 6).map((o) => opRow(o, s)).join('') || '<p class="s" style="padding:8px 0 10px">لسا ما في عمليات</p>'}</section>
 <section class="g box">${li('repeat', 'am', 'الاشتراكات', '', M.subs().filter((x) => !x.off).length || '', 'go', 'data-v="m-subs"')}${li('bars', 'bl', 'التقرير الشهري', '', '', 'go', 'data-v="m-report"')}${li('lock', 'vi', 'إعدادات المال', 'السعر، القفل، المحذوفات', '', 'go', 'data-v="m-set"')}</section>
 <section class="g box"><h2 class="h">النسخ والنقل</h2>${li('into', 'bl', 'نقل من حساباتي', 'من ملف نسختك الاحتياطية', '', 'mimport')}${li('out', 'vi', 'حفظ نسخة من المال', M.data.backupAt ? 'آخر نسخة: ' + when(M.data.backupAt) : 'لسا ما حفظتِ نسخة', '', 'mexport')}</section>${FILE}`;
@@ -194,10 +196,10 @@ ${M.due(U.now).map(subRow).join('')}
 
   V['m-debts'] = guard(() => {
     const s = M.state(), groups = (dir) => { const g = {}; s.loans.filter((l) => l.dir === dir && l.left > 0).forEach((l) => { (g[l.who.trim()] || (g[l.who.trim()] = [])).push(l); }); return g; };
-    const card = (who, L, kind) => { const t = { USD: 0, ILS: 0 }; L.forEach((l) => { t[l.op.cur] += l.left; }); return `<section class="g box" style="padding-bottom:12px"><div class="row"><h2 class="h">${esc(who)}</h2><b style="font-weight:600">${line(t)}</b></div>${L.map((l) => btn('medit', `<span class="grow">${kind === 'collect' ? (l.owner === 'me' ? 'من مالي' : 'من أمانة ' + esc(M.name(l.owner))) : 'دين عليّ'}<br><span class="s">${when(l.op.date)}${l.paid ? `، مدفوع ${m(l.paid, l.op.cur)} من ${m(l.op.amt, l.op.cur)}` : ''}</span></span><span class="v">${m(l.left, l.op.cur)}</span>`, 'li', `data-id="${esc(l.op.id)}"`)).join('')}<div class="chips" style="padding-top:8px">${btn('mop', 'تسجيل دفعة', 'pill dark', `data-k="${kind}" data-w="${esc(who)}"`)}</div></section>`; };
+    const card = (who, L, kind) => { const t = { USD: 0, ILS: 0 }; L.forEach((l) => { t[l.op.cur] += l.left; }); return `<section class="g box" style="padding-bottom:12px"><div class="row"><h2 class="h">${esc(who)}</h2><b style="font-weight:600">${line(t)}</b></div>${L.map((l) => btn('medit', `<span class="grow">${kind === 'collect' ? (l.owner === 'me' ? 'من مالي' : 'من أمانة ' + esc(M.name(l.owner))) : 'دين عليّ'}<br><span class="s">${when(l.op.date)}${l.paid ? `، مدفوع ${m(l.paid, l.op.cur)} من ${m(l.op.amt, l.op.cur)}` : ''}</span></span><span class="v">${m(l.left, l.op.cur)}</span>`, 'li', `data-id="${esc(l.op.id)}"`)).join('')}<div class="chips" style="padding-top:8px">${btn('mop', 'تسجيل دفعة', 'pill dark', `data-k="${kind}" data-w="${esc(who)}"`)}${btn('mdebt', '+ دين جديد', 'pill', `data-k="${kind}" data-w="${esc(who)}"`)}</div></section>`; };
     const a = groups('in'), b = groups('out'), owe = Object.keys(s.owe).filter((k) => s.owe[k].USD || s.owe[k].ILS), done = s.loans.filter((l) => l.left <= 0);
     return `${plain('الديون', 'money')}<h2 class="h" style="padding:0 4px">إلي عند الناس</h2>${Object.keys(a).map((w) => card(w, a[w], 'collect')).join('') || '<p class="s" style="padding:0 6px">ما حدا عليه دين</p>'}
-<h2 class="h" style="padding:0 4px">عليّ للناس</h2>${owe.map((k) => `<section class="g box" style="padding-bottom:12px"><div class="row"><h2 class="h">${esc(M.name(k))}</h2><b style="font-weight:600">${line(s.owe[k])}</b></div><p class="s">استلفتيه من أمانته</p><div class="chips" style="padding-top:8px">${btn('mop', 'رجّعت', 'pill dark', `data-k="giveback" data-o="${esc(k)}"`)}</div></section>`).join('')}${Object.keys(b).map((w) => card(w, b[w], 'settle')).join('')}${owe.length || Object.keys(b).length ? '' : '<p class="s" style="padding:0 6px">ما عليكِ ديون</p>'}
+<h2 class="h" style="padding:0 4px">عليّ للناس</h2>${owe.map((k) => `<section class="g box" style="padding-bottom:12px"><div class="row"><h2 class="h">${esc(M.name(k))}</h2><b style="font-weight:600">${line(s.owe[k])}</b></div><p class="s">استلفتيه من أمانته</p><div class="chips" style="padding-top:8px">${btn('mop', 'رجّعت', 'pill dark', `data-k="giveback" data-o="${esc(k)}"`)}${btn('mdebt', '+ دين جديد', 'pill', `data-o="${esc(k)}"`)}</div></section>`).join('')}${Object.keys(b).map((w) => card(w, b[w], 'settle')).join('')}${owe.length || Object.keys(b).length ? '' : '<p class="s" style="padding:0 6px">ما عليكِ ديون</p>'}
 <div class="two">${btn('mop', 'أقرضت حدا', 'back', 'data-k="lend"')}${btn('mop', 'دين من قبل', 'back', 'data-k="debt"')}</div>${done.length ? `<section class="g box"><h2 class="h">ديون منتهية</h2>${done.map((l) => btn('medit', `<span class="grow">${esc(l.who)}<br><span class="s">${when(l.op.date)}</span></span><span class="v">${m(l.op.amt, l.op.cur)}</span>`, 'li', `data-id="${esc(l.op.id)}"`)).join('')}</section>` : ''}`;
   });
 

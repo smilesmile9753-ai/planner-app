@@ -224,3 +224,7 @@ dialog .two2{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px;alig
 .skies button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:500;line-height:1.4}
 .skies svg{border-radius:14px;border:2px solid transparent}.skies [aria-pressed=true] svg{border-color:var(--pk)}
 .skies small{font-size:12px;font-weight:400;color:var(--sub)}.skies button:disabled{opacity:.45;cursor:default}
+
+/* الصافي فوق، وأموالي تحته */
+.net .why{margin-top:10px;font-size:13px}
+.mine{padding-bottom:6px}.mine>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.mine>div+div{border-top:1px solid rgba(142,136,181,.22)}.mine b{display:flex;gap:14px;font-weight:600}.mine .tot{font-size:20px}

@@ -26,7 +26,7 @@
     b.people = d.people.filter((p) => p && p.id && p.id !== 'me' && p.name).map((p) => Object.assign(base(p), { name: str(p.name, 60) }));
     b.ops = d.ops.filter((o) => o && o.id && has(TYPES, o.type) && isDay(o.date) && amt(o.amt) && has(CUR, o.cur)).map((o) => Object.assign(base(o), {
       type: o.type, date: o.date, amt: o.amt, cur: o.cur, place: has(PLACES, o.place) ? o.place : 'bank', to: has(PLACES, o.to) ? o.to : null, amt2: amt(o.amt2), cur2: has(CUR, o.cur2) ? o.cur2 : null,
-      owner: o.owner ? str(o.owner, 40) : null, who: str(o.who, 60), dir: o.dir === 'out' ? 'out' : 'in', debt: o.debt ? str(o.debt, 40) : null, cat: str(o.cat, 40), sub: o.sub ? str(o.sub, 40) : null, note: str(o.note, 200) }));
+      owner: o.owner ? str(o.owner, 40) : null, who: str(o.who, 60), dir: o.dir === 'out' ? 'out' : 'in', debt: o.debt ? str(o.debt, 40) : null, cat: str(o.cat, 40), sub: o.sub ? str(o.sub, 40) : null, got: o.type === 'debt' && o.dir === 'out' && !o.owner && has(PLACES, o.got) ? o.got : null, note: str(o.note, 200) }));
     b.subs = (d.subs || []).filter((s) => s && s.id && s.name && isDay(s.next) && amt(s.amt) && has(CUR, s.cur)).map((s) => Object.assign(base(s), {
       name: str(s.name, 80), amt: s.amt, cur: s.cur, place: s.cur === 'ILS' && s.place === 'jawwal' ? 'jawwal' : 'bank', every: Number.isInteger(s.every) && s.every > 0 && s.every <= 60 ? s.every : 1, next: s.next, day: s.day >= 1 && s.day <= 31 ? Math.floor(s.day) : C.parts(s.next).d, off: !!s.off }));
     b.gold = (d.gold || []).filter((g) => g && g.id && isDay(g.date) && amt(g.mg) && KARATS.includes(g.k)).map((g) => Object.assign(base(g), { kind: g.kind === 'out' ? 'out' : 'in', mg: g.mg, k: g.k, place: str(g.place, 60), date: g.date, usd: amt(g.usd), aed: amt(g.aed), note: str(g.note, 200) }));
@@ -58,7 +58,7 @@
     if (err) M.data = JSON.parse(snap);
     return err;
   };
-  M.op = (o) => Object.assign({ place: 'bank', to: null, amt2: null, cur2: null, owner: 'me', who: '', dir: 'in', debt: null, cat: '', sub: null, note: '' }, o, { id: o.id || M.id(), at: Date.now(), del: false });
+  M.op = (o) => Object.assign({ place: 'bank', to: null, amt2: null, cur2: null, owner: 'me', who: '', dir: 'in', debt: null, cat: '', sub: null, got: null, note: '' }, o, { id: o.id || M.id(), at: Date.now(), del: false });
 
   const live = (L) => L.filter((x) => !x.del);
   M.ops = () => live(M.data.ops).sort((a, b) => (a.date === b.date ? b.at - a.at : a.date < b.date ? 1 : -1));
@@ -77,6 +77,8 @@
       case 'borrow': return [[w, p, c, -a], ['me', p, c, a]];
       case 'giveback': return [['me', p, c, -a], [w, p, c, a]];
       case 'collect': return loan ? [[loan.owner, p, c, a]] : [];
+      // دين جديد عليّ دخل مبلغه رصيدي. الدين القائم من قبل بلا got فلا يغيّر شيئاً
+      case 'debt': return o.got && o.dir === 'out' && !o.owner ? [['me', o.got, c, a]] : [];
       default: return [];
     }
   };
@@ -121,7 +123,7 @@
     const d = M.data, ids = new Set(live(d.people).map((p) => p.id)); ids.add('me');
     for (const o of live(d.ops)) {
       if (!pos(o.amt) || !isDay(o.date)) return 'اكتبي مبلغاً صحيحاً وتاريخاً';
-      if ((o.cur === 'USD' && o.place !== 'bank') || (o.type === 'move' && (o.cur !== 'ILS' || !o.to || o.to === o.place))) return 'جوال باي بيقبل الشيكل بس';
+      if ((o.cur === 'USD' && (o.place !== 'bank' || o.got === 'jawwal')) || (o.type === 'move' && (o.cur !== 'ILS' || !o.to || o.to === o.place))) return 'جوال باي بيقبل الشيكل بس';
       if (o.type === 'fx' && (!pos(o.amt2) || !o.cur2 || o.cur2 === o.cur || !o.to || (o.cur2 === 'USD' && o.to !== 'bank'))) return 'اكتبي المبلغين: اللي أعطيتيه واللي أخذتيه';
       const loose = o.type === 'collect' || o.type === 'settle' || (o.type === 'debt' && o.dir === 'out');
       if (!loose && !ids.has(o.owner)) return 'صاحب هذا المبلغ محذوف. رجّعي حسابه أولاً';
