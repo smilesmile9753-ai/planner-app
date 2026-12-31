@@ -58,7 +58,7 @@
     }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}</div></section>`;
   };
   const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="شو بدك تضيفي؟" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
-  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.mindRow() + App.wird() + App.skyCard(iso.slice(0, 7)) + App.late() : quick() + taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}`;
+  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.mindRow() + App.wird() + App.skyCard(iso.slice(0, 7)) + App.late() : quick() + taskBox(iso, title)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${habits(iso)}${App.mood(iso)}`;
 
   /* العروض */
   const V = {};
@@ -74,9 +74,9 @@
   V.month = () => {
     const { y, m } = C.parts(U.sel), n = C.daysIn(y, m), first = C.make(y, m, 1), W = S.data.set.week, lead = (C.dow(first) - W + 7) % 7;
     const ha = hij(first), hb = hij(C.make(y, m, n)), hs = ha.m === hb.m ? `${ha.name} ${ha.y}` : ha.y === hb.y ? `${ha.name} – ${hb.name} ${hb.y}` : `${ha.name} ${ha.y} – ${hb.name} ${hb.y}`;
-    return `${head(`${C.MONTHS[m - 1]} ${y}`, hs, 'الشهر')}${tabs()}${backToday()}<section class="g month" aria-label="أيام الشهر"><div class="wd" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<span>${C.DAYS[(i + W) % 7].slice(2)}</span>`).join('')}</div><div class="days">${lead ? `<span style="grid-column:span ${lead}"></span>` : ''}${Array.from({ length: n }, (_, i) => {
+    return `${head(`${C.MONTHS[m - 1]} ${y}`, hs, 'الشهر')}${tabs()}${backToday()}<section class="g month${App.moodIn(U.sel.slice(0, 7)) ? ' md' : ''}" aria-label="أيام الشهر"><div class="wd" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<span>${C.DAYS[(i + W) % 7].slice(2)}</span>`).join('')}</div><div class="days">${lead ? `<span style="grid-column:span ${lead}"></span>` : ''}${Array.from({ length: n }, (_, i) => {
       const iso = C.make(y, m, i + 1), L = S.on(iso);
-      return btn('sel', `<b>${i + 1}</b><small>${hij(iso).d}</small><span class="dots">${L.slice(0, 3).map((t) => `<i class="dot" style="--c:${color(t)}"></i>`).join('')}</span>`, 'day' + (iso === U.now ? ' now' : ''), `data-d="${iso}" aria-pressed="${iso === U.sel}" aria-label="${dayTitle(iso)}، ${L.length} مهام"`);
+      return btn('sel', `<b>${i + 1}</b><small>${hij(iso).d}</small><span class="dots">${L.slice(0, 3).map((t) => `<i class="dot" style="--c:${color(t)}"></i>`).join('')}</span>${App.moodDay(iso)}`, 'day' + (iso === U.now ? ' now' : ''), `data-d="${iso}" aria-pressed="${iso === U.sel}" aria-label="${dayTitle(iso)}، ${L.length} مهام${App.moodWord(iso)}"`);
     }).join('')}</div></section>${App.monthGoals(U.sel.slice(0, 7))}${wide() ? '' : `${taskBox(U.sel, dayTitle(U.sel))}${btn('open', 'فتح اليوم كامل', 'back', `data-d="${U.sel}"`)}`}`;
   };
   V.year = () => {
@@ -161,6 +161,9 @@ ${window.Sync.box()}`;
       if (el) el.focus({ preventScroll: true });
     }
   }
+  // شريط اليوم/الأسبوع/الشهر/السنة يبقى أعلى الشاشة، وخلفيته تظهر فقط لما ينزل المحتوى تحته
+  const stuck = () => { const t = document.querySelector('main > .top, main .top'); document.documentElement.classList.toggle('stuck', !!t && !wide() && scrollY > 0 && t.getBoundingClientRect().top <= parseFloat(getComputedStyle(t).top) + 1); };
+  addEventListener('scroll', stuck, { passive: true });
   function go(v) {
     if (noMoney && (v === 'money' || v.startsWith('m-'))) v = 'day';
     if (['add', 'settings'].includes(v) && !['add', 'settings'].includes(U.view)) U.back = U.view;

@@ -1,7 +1,7 @@
 /* حفظ البيانات على الجهاز. كل عنصر له معرّف ووقت تعديل، تعتمد عليهما المزامنة */
 (function () {
   const C = window.Core, P = window.Parse, KEY = 'planner.v1';
-  const blank = () => ({ v: 1, tasks: [], habits: [], goals: [], focus: [], dhikr: [], dtext: [], set: { hijri: 0, week: 0, am: '10:00', bef: 60 } });
+  const blank = () => ({ v: 1, tasks: [], habits: [], goals: [], focus: [], dhikr: [], dtext: [], mood: [], set: { hijri: 0, week: 0, am: '10:00', bef: 60 } });
   const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
   const str = (s, n) => String(s == null ? '' : s).slice(0, n);
   const PRAY = Object.keys(C.PRAYERS), COL = ['vi', 'pi', 'am', 'bl'], ICONS = ['walk', 'book', 'chat', 'pen', 'cup', 'star'];
@@ -33,7 +33,10 @@
     list('focus', (f) => isDay(f.date) && num(f.min) > 0, (f) => ({ date: f.date, min: num(f.min), label: str(f.label, 80) }));
     // يوم الأذكار: معرّفه تاريخه، فيندمج من الجهازين. log عدد كل ذكر، وt مجموع التسبيح
     list('dhikr', (x) => isDay(x.id), (x) => ({ done: { ...(x.done && x.done.m === true ? { m: true } : {}), ...(x.done && x.done.e === true ? { e: true } : {}) }, log: Object.fromEntries(Object.entries(x.log || {}).filter(([k, n]) => /^[me]\|.{1,40}$/.test(k) && num(n) > 0)), t: num(x.t) }));
-    list('dtext', (x) => x.kind === 'tasbih' && x.t, (x) => ({ kind: x.kind, t: str(x.t, 200) }));
+    list('mood', (x) => isDay(x.id) && Number.isInteger(x.v) && x.v >= 1 && x.v <= 5, (x) => ({ v: x.v, t: str(x.t, 300) }));
+    // tasbih ذكر خاص للتسبيح، dhikr ذكر أضافته، base تعديل على ذكر أصلي (معرّفه b ورقمه)، order الترتيب. skip: محذوف من الصباح m أو المساء e
+    const txt = (v) => (typeof v === 'string' && v.trim() ? v.slice(0, 3000) : null), many = (n) => (num(n) > 0 && n <= 1000 ? n : null), off = (o) => ({ ...(o && o.m === true ? { m: true } : {}), ...(o && o.e === true ? { e: true } : {}) }), ids = (L) => (Array.isArray(L) ? L : []).slice(0, 300).map((i) => str(i, 40));
+    list('dtext', (x) => (x.kind === 'tasbih' && x.t) || (x.kind === 'dhikr' && txt(x.t)) || (x.kind === 'base' && /^b\d{1,4}$/.test(x.id)) || (x.kind === 'order' && x.id === 'order'), (x) => (x.kind === 'tasbih' ? { kind: x.kind, t: str(x.t, 200) } : x.kind === 'dhikr' ? { kind: x.kind, t: txt(x.t), n: many(x.n) || 1, ref: str(x.ref, 120), skip: off(x.skip) } : x.kind === 'base' ? { kind: x.kind, tm: txt(x.tm), te: txt(x.te), n: many(x.n), skip: off(x.skip) } : { kind: x.kind, m: ids(x.m), e: ids(x.e) }));
     b.set = { hijri: [-1, 0, 1].includes(s.hijri) ? s.hijri : 0, week: [0, 1, 6].includes(s.week) ? s.week : 0, am: /^(0[6-9]|1[0-2]):00$/.test(s.am) ? s.am : '10:00', bef: [15, 30, 60, 120].includes(s.bef) ? s.bef : 60 };
     return b;
   }
