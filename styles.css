@@ -228,3 +228,7 @@ dialog .two2{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px;alig
 /* الصافي فوق، وأموالي تحته */
 .net .why{margin-top:10px;font-size:13px}
 .mine{padding-bottom:6px}.mine>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.mine>div+div{border-top:1px solid rgba(142,136,181,.22)}.mine b{display:flex;gap:14px;font-weight:600}.mine .tot{font-size:20px}
+
+/* أماكن المال */
+.spots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.spots .g{padding:12px 10px;border-radius:20px;display:flex;flex-direction:column;gap:4px}.spots .s{font-size:12.5px;white-space:nowrap}.spots b{font-size:18px;font-weight:600}
+@media (max-width:360px){.spots b{font-size:16px}.spots .s{font-size:12px}}
