@@ -12,11 +12,12 @@
     x.del = !v; if (v) x.v = v; x.t = v ? t : ''; S.touch(x); commit(msg, snap);
   };
 
-  // آخر بطاقة في اليوم. لا تظهر للأيام الجاية
-  X.mood = (iso) => {
+  // آخر بطاقة في اليوم. لا تظهر للأيام الجاية. brief لصفحة الشهر: المكتوب فقط، بلا سؤال ولا سطر فارغ
+  X.mood = (iso, brief) => {
     if (iso > U.now) return ''; const x = get(iso);
+    if (!x && brief) return '';
     if (!x) return `<section class="g box moods"><h2 class="h">${iso === U.now ? 'كيفك اليوم؟' : 'كيف كان يومك؟'}</h2><div class="fcs">${M.map((m, i) => btn('mood', face(i + 1, 48) + m[0], '', `data-d="${iso}" data-v="${i + 1}"`)).join('')}</div></section>`;
-    return btn('moodedit', `${face(x.v, 48)}<span class="grow"><b>${say(x.v, iso)}</b><span class="s">${x.t ? esc(x.t) : 'اكتبي سطر عن يومك، إذا حابة'}</span></span>${I('pen', 18)}`, 'g box moodrow', `data-d="${iso}"`);
+    return btn('moodedit', `${face(x.v, 48)}<span class="grow"><b>${say(x.v, iso)}</b>${x.t || !brief ? `<span class="s">${x.t ? esc(x.t) : 'اكتبي سطر عن يومك، إذا حابة'}</span>` : ''}</span>${I('pen', 18)}`, 'g box moodrow', `data-d="${iso}"`);
   };
   X.moodDay = (iso) => { const x = get(iso); return x ? face(x.v, 18) : ''; };
   X.moodIn = (ym) => S.all('mood').some((x) => x.id.startsWith(ym));
