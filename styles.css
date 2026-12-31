@@ -30,7 +30,7 @@ h1,h2,p{margin:0}
 .cta:disabled{background:rgba(255,255,255,.6);color:var(--sub);box-shadow:none;font-weight:500;font-size:16px;cursor:default}
 .danger{color:#B3134F}
 
-.shell{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(118px + env(safe-area-inset-bottom))}
+.shell{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(176px + env(safe-area-inset-bottom))}
 .col{display:flex;flex-direction:column;gap:14px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:62px}
 .head h1{font-size:clamp(24px,7.4vw,30px);line-height:1.35;font-weight:700}
@@ -115,7 +115,8 @@ dialog .pill[aria-pressed=true]{background:var(--ink)}
 .bar>div{display:flex;width:100%;max-width:520px}
 .nav{flex:1;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--sub)}
 .nav[aria-current]{color:var(--vi);font-weight:600}
-.bar .plus{width:60px;height:60px;border-radius:30px;margin:-8px 6px 0}
+.plus{position:fixed;z-index:6;left:max(16px,calc(50vw - 264px));bottom:calc(92px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:29px}
+.g.tabs.duo.tri{grid-template-columns:repeat(3,minmax(0,1fr))}.yg{padding:10px 0}
 .side{display:none}
 
 #toast{position:fixed;z-index:20;inset:auto 0 calc(108px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none;padding:0 18px}
@@ -172,7 +173,7 @@ dialog .two2{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px;alig
 @media (min-width:1000px){
  .shell{max-width:1240px;padding:24px;display:grid;grid-template-columns:200px minmax(0,1fr) 380px;gap:20px;align-items:start}
  .shell.solo{grid-template-columns:200px minmax(0,620px)}
- .bar,.gear{display:none}
+ .bar,.gear,.shell~.plus{display:none}
  .side{display:flex;flex-direction:column;gap:6px;padding:18px 12px;position:sticky;top:24px;min-height:calc(100dvh - 48px)}
  .side button{min-height:50px;border-radius:18px;padding:0 14px;display:flex;align-items:center;gap:12px;font-size:16px;color:var(--sub)}
  .side button[aria-current]{background:#fff;color:var(--vi);font-weight:600;box-shadow:0 8px 16px -8px rgba(86,60,170,.5)}
