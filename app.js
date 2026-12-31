@@ -154,7 +154,7 @@ ${window.Sync.box()}`;
    
     const f = document.activeElement, key = f && app.contains(f) ? { id: f.id, a: f.dataset.a, attrs: ['id', 'd', 'v', 'n', 'm', 'i', 'k', 'pm'].map((k) => f.dataset[k]) } : null;
     const w = wide(), c = isCal(), v = cal();
-    app.innerHTML = `<div class="shell${c ? '' : ' solo'}"><nav class="g side" aria-label="الأقسام">${btn('go', I('plus', 20, 2.2) + 'إضافة', 'cta', 'data-v="add"')}${NAV.map((x) => navBtn(x, '')).join('')}<span class="sp"></span>${btn('go', I('gear') + 'الإعدادات', '', `data-v="settings" ${U.view === 'settings' ? 'aria-current="page"' : ''}`)}</nav><main class="col">${V[v]()}</main>${w && c ? `<aside class="col" aria-label="اليوم المختار">${U.sel === U.now ? welcome(false) : ''}${dayBlocks(U.sel, dayTitle(U.sel))}</aside>` : ''}</div><nav class="bar" aria-label="الأقسام"><div>${NAV.map((x) => navBtn(x, 'nav')).join('')}</div></nav>${['add', 'chat', 'd-read'].includes(U.view) ? '' : btn('go', I('plus', 26, 2.2), 't vi plus', 'data-v="add" aria-label="إضافة"')}`;
+    app.innerHTML = `<div class="shell${c ? '' : ' solo'}"><nav class="g side" aria-label="الأقسام">${btn('go', I('plus', 20, 2.2) + 'إضافة', 'cta', 'data-v="add"')}${NAV.map((x) => navBtn(x, '')).join('')}<span class="sp"></span>${btn('go', I('gear') + 'الإعدادات', '', `data-v="settings" ${U.view === 'settings' ? 'aria-current="page"' : ''}`)}</nav><main class="col">${V[v]()}</main>${w && c ? `<aside class="col" aria-label="اليوم المختار">${U.sel === U.now ? welcome(false) : ''}${dayBlocks(U.sel, dayTitle(U.sel))}</aside>` : ''}</div><nav class="bar" aria-label="الأقسام"><div>${NAV.map((x) => navBtn(x, 'nav')).join('')}</div></nav>${['add', 'chat', 'd-read', 'day'].includes(U.view) ? '' : btn('go', I('plus', 26, 2.2), 't vi plus', 'data-v="add" aria-label="إضافة"')}`;
     App.play();
     if (key) {
       const el = key.id ? document.getElementById(key.id) : [...app.querySelectorAll(`[data-a="${key.a}"]`)].find((e) => ['id', 'd', 'v', 'n', 'm', 'i', 'k', 'pm'].every((k, i) => e.dataset[k] === key.attrs[i]));
@@ -164,11 +164,15 @@ ${window.Sync.box()}`;
   // شريط اليوم/الأسبوع/الشهر/السنة يبقى أعلى الشاشة، وخلفيته تظهر فقط لما ينزل المحتوى تحته
   const stuck = () => { const t = document.querySelector('main > .top, main .top'); document.documentElement.classList.toggle('stuck', !!t && !wide() && scrollY > 0 && t.getBoundingClientRect().top <= parseFloat(getComputedStyle(t).top) + 1); };
   addEventListener('scroll', stuck, { passive: true });
+  // زر الإضافة يختفي مع النزول حتى لا يغطي المحتوى، ويرجع مع الطلوع. حدّ الأسفل يمنع ارتداد الشاشة من إظهاره
+  let lastY = 0;
+  const hidePlus = (on) => document.documentElement.classList.toggle('down', on);
+  addEventListener('scroll', () => { const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight)); if (Math.abs(y - lastY) < 6 && y > 0) return; hidePlus(y > lastY && y > 20); lastY = y; }, { passive: true });
   function go(v) {
     if (noMoney && (v === 'money' || v.startsWith('m-'))) v = 'day';
     if (['add', 'settings'].includes(v) && !['add', 'settings'].includes(U.view)) U.back = U.view;
     if (v === 'add' && U.view !== 'add') { U.pick = {}; }
-    U.view = v; render(); scrollTo(0, 0);
+    U.view = v; render(); scrollTo(0, 0); hidePlus(false); lastY = 0;
     if (v === 'add') { const t = document.getElementById('txt'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
   }
   let tt;
