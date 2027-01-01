@@ -6,12 +6,12 @@
   const cur = () => U.now.slice(0, 7), name = (ym) => C.MONTHS[+ym.slice(5) - 1];
   const count = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n + ' ' + (n % 100 >= 3 && n % 100 <= 10 ? few : many));
   const stars = (n) => (n ? count(n, 'نجمة واحدة', 'نجمتين', 'نجوم', 'نجمة') : 'لسا بدون نجوم');
-  const full = (g) => (g.steps.length ? g.steps.every((s) => s.done) : !!g.fin);
+  const full = S.full;
   const local = (ms) => { const d = new Date(ms || Date.now()); return C.make(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
   // يوم اكتمال الهدف الطويل، حتى تبقى نجمته في شهرها
   X.stamp = () => S.all('goals').forEach((g) => { const f = full(g); if (f && !g.fd) g.fd = local(g.at); else if (!f && g.fd) g.fd = null; });
   const goalsOf = (ym) => S.all('goals').filter((g) => full(g) && (g.month || (g.fd || local(g.at)).slice(0, 7)) === ym).map((g) => g.id).sort();
-  const tasksOf = (ym) => { const L = []; S.tasks().forEach((t) => { if (t.mind) return; for (const d in t.done) if (d.startsWith(ym) && !t.skip[d] && (t.repeat || d === t.date)) L.push(d + '|' + t.id); }); return L.sort().map((k) => k.slice(11) + '|' + k.slice(0, 10)); };
+  const tasksOf = (ym) => { const L = []; S.tasks().forEach((t) => { if (t.mind) return; for (const d in t.done) if (d.startsWith(ym) && !t.skip[d] && (t.repeat || d === t.date)) L.push(d + '|' + t.id); }); S.all('goals').filter(S.isCourse).forEach((g) => { for (const d in g.clog) if (d.startsWith(ym)) L.push(d + '|c|' + g.id); }); return L.sort().map((k) => k.slice(11) + '|' + k.slice(0, 10)); };
 
   const shape = (x, y, r) => { let d = ''; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .36 : r; d += (i ? 'L' : 'M') + (x + q * Math.sin(a)).toFixed(1) + ' ' + (y - q * Math.cos(a)).toFixed(1); } return d + 'z'; };
   const far = (p, q, n) => Math.hypot(p[0] - q[0], p[1] - q[1]) >= n;

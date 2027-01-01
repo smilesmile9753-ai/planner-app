@@ -7,10 +7,10 @@
 
   // الخطوة المكررة تُحسب بعدد مراتها. لا نعرض 100% وما زال في شي باقي
   const units = (g) => ({ n: g.steps.reduce((a, s) => a + S.many(s), 0), c: g.steps.reduce((a, s) => a + S.did(s), 0) });
-  const pct = (g) => { if (!g.steps.length) return g.fin ? 100 : 0; const { n, c } = units(g); return c >= n ? 100 : Math.min(99, Math.round(c / n * 100)); };
-  const ofAll = (g) => { const { n, c } = units(g); return `${c} من ${n === 1 ? 'خطوة واحدة' : n === 2 ? 'خطوتين' : n <= 10 ? n + ' خطوات' : n + ' خطوة'}`; };
+  const pct = (g) => { if (S.isCourse(g)) return S.full(g) ? 100 : Math.min(99, Math.round(S.studied(g) / g.cl * 100)); if (!g.steps.length) return g.fin ? 100 : 0; const { n, c } = units(g); return c >= n ? 100 : Math.min(99, Math.round(c / n * 100)); };
+  const ofAll = (g) => { if (S.isCourse(g)) return S.studied(g) ? `${S.mins(S.studied(g))} من ${S.mins(g.cl)}` : S.mins(g.cl); const { n, c } = units(g); return `${c} من ${n === 1 ? 'خطوة واحدة' : n === 2 ? 'خطوتين' : n <= 10 ? n + ' خطوات' : n + ' خطوة'}`; };
   // هدف بدون خطوات يُعلَّم منجزاً مباشرة
-  const full = (g) => (g.steps.length ? g.steps.every((s) => s.done) : !!g.fin);
+  const full = S.full;
   // خطوة الهدف كمهمة: الخطوة تُعرف بنصها، والنص الفارغ يعني الهدف كله
   const linked = (g, st) => S.tasks().filter((t) => t.gid === g.id && t.gs === st && !t.repeat);
   const open1 = (g, st) => linked(g, st).find((x) => !x.done[x.date]);
@@ -62,15 +62,16 @@
   const back = (g, st, on) => linked(g, st).forEach((t) => { if (!!t.done[t.date] === on) return; if (on && t.mind) S.toDay(t, U.now); if (on) t.done[t.date] = true; else delete t.done[t.date]; S.touch(t); });
   const card = (g) => {
     const v = pct(g), late = g.due && g.due < U.now && !full(g);
-    return `<section class="g pc">${btn('goal', `<span class="t ${g.color}">${I(g.icon)}</span><span class="grow"><b style="font-weight:600;font-size:16px">${esc(g.title)}</b><br><span class="s">${g.steps.length ? ofAll(g) : (g.fin ? 'خلص' : 'بدون خطوات')}${g.due ? `، ${late ? '<span style="color:#B3134F">فات موعده </span>' : 'لحد '}${when(g.due)}` : ''}</span></span><b style="font-weight:600">${v}%</b>${I('next', 16, 2)}`, 'li', `data-id="${esc(g.id)}" style="min-height:48px"`)}<div class="track"><i style="width:${v}%;--c:${HEX[g.color]}"></i></div></section>`;
+    return `<section class="g pc">${btn('goal', `<span class="t ${g.color}">${I(g.icon)}</span><span class="grow"><b style="font-weight:600;font-size:16px">${esc(g.title)}</b><br><span class="s">${g.steps.length || S.isCourse(g) ? ofAll(g) : (g.fin ? 'خلص' : 'بدون خطوات')}${g.due ? `، ${late ? '<span style="color:#B3134F">فات موعده </span>' : 'لحد '}${when(g.due)}` : ''}</span></span><b style="font-weight:600">${v}%</b>${I('next', 16, 2)}`, 'li', `data-id="${esc(g.id)}" style="min-height:48px"`)}<div class="track"><i style="width:${v}%;--c:${HEX[g.color]}"></i></div></section>`;
   };
   // الشهر نص بصيغة YYYY-MM
   const cur = () => U.now.slice(0, 7), mname = (ym) => C.MONTHS[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4), shift = (ym, n) => C.addMonths(ym + '-01', n).slice(0, 7);
   const cury = () => U.now.slice(0, 4);
   // هدف مدته ممتدة يبقى ظاهراً في الشهر أو السنة التي يكمل فيها
-  const inM = (g, ym) => !!g.month && (g.month === ym || (g.month < ym && !!g.due && g.due.slice(0, 7) >= ym)), inY = (g, y) => !!g.year && (g.year === y || (g.year < y && !!g.due && g.due.slice(0, 4) >= y));
+  // الكورس يظهر في كل شهر من أيامه
+  const inM = (g, ym) => S.isCourse(g) ? X.courseIn(g, ym) : !!g.month && (g.month === ym || (g.month < ym && !!g.due && g.due.slice(0, 7) >= ym)), inY = (g, y) => !!g.year && (g.year === y || (g.year < y && !!g.due && g.due.slice(0, 4) >= y));
   V.goals = () => {
-    const all = S.all('goals'), tb = U.goalTab || 'month', mon = tb === 'month', yr = tb === 'year', ym = U.gm || cur(), gy = U.gy || cury(), long = all.filter((g) => !g.month && !g.year), L = mon ? all.filter((g) => inM(g, ym)) : yr ? all.filter((g) => inY(g, gy)) : long;
+    const all = S.all('goals'), tb = U.goalTab || 'month', mon = tb === 'month', yr = tb === 'year', ym = U.gm || cur(), gy = U.gy || cury(), long = all.filter((g) => !g.month && !g.year && !S.isCourse(g)), L = mon ? all.filter((g) => inM(g, ym)) : yr ? all.filter((g) => inY(g, gy)) : long;
     const now = L.filter((g) => !full(g)), done = L.filter(full), top4 = L.slice(0, 4), old = mon && ym === cur() ? all.filter((g) => g.month && g.month < ym && !inM(g, ym) && !full(g)) : yr && gy === cury() ? all.filter((g) => g.year && g.year < gy && !inY(g, gy) && !full(g)) : [];
     const rings = top4.map((g, i) => { const r = 58 - i * 14, c = 2 * Math.PI * r, v = pct(g); return `<circle cx="66" cy="66" r="${r}" fill="none" stroke="${HEX[g.color]}" stroke-opacity=".18" stroke-width="10"/>${v ? `<circle cx="66" cy="66" r="${r}" fill="none" stroke="${HEX[g.color]}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 66 66)"/>` : ''}`; }).join('');
     const tab = (k, t) => btn('gtab', t, '', `data-k="${k}" ${tb === k ? 'aria-current="true"' : ''}`);

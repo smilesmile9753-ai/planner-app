@@ -16,9 +16,11 @@
     return null;
   }
   // خانات جديدة تُكتب فقط إذا كانت موجودة، حتى لا يمسحها جهاز ما زال على نسخة أقدم
-  const extra = (g) => ({
+  const extra = (g) => ({ ...course(g),
     ...(g.from === '' || isDay(g.from) ? { from: g.from } : {}), ...(typeof g.hab === 'string' ? { hab: str(g.hab, 40) } : {}), ...(typeof g.gift === 'string' ? { gift: str(g.gift, 120) } : {}),
     ...(g.notes && typeof g.notes === 'object' ? { notes: Object.fromEntries(Object.entries(g.notes).filter(([k, x]) => /^[a-z0-9]{6,24}$/.test(k) && x && isDay(x.d) && x.t).map(([k, x]) => [k, { d: x.d, t: str(x.t, 200) }])) } : {}) });
+  // هدف الكورس بالدقائق: cl مدته، cp ما خلص قبل البداية، cs الجلسة، wk أيام الأسبوع، ex يوم محدد اه أو لا، clog ما انعمل بكل يوم
+  const course = (g) => { const n = (v, a, b) => Number.isInteger(v) && v >= a && v <= b; if (!n(g.cl, 1, 60000)) return {}; return { cl: g.cl, cp: n(g.cp, 0, g.cl) ? g.cp : 0, cs: n(g.cs, 5, 600) ? g.cs : 45, wk: (Array.isArray(g.wk) ? [...new Set(g.wk)] : []).filter((d) => n(d, 0, 6)).sort(), ex: map(g.ex, (x) => typeof x === 'boolean'), clog: map(g.clog, (x) => n(x, 1, 1440)) }; };
   // n كم مرة، وc كم خلص منها. الخطوة العادية بدونهما
   const step = (s) => { const o = { t: str(s.t, 200), done: !!s.done }; if (Number.isInteger(s.n) && s.n >= 1 && s.n <= 99) { o.n = s.n; if (s.n > 1) { o.c = Number.isInteger(s.c) ? Math.max(0, Math.min(s.n, s.c)) : s.done ? s.n : 0; o.done = o.c >= s.n; } } return o; };
   const wset = (s) => { const t = Array.isArray(s.wt) ? [...new Set(s.wt.filter((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)))].sort().slice(0, 8) : []; return { ...(Number.isInteger(s.wg) && s.wg >= 300 && s.wg <= 3000 ? { wg: s.wg } : {}), ...(t.length ? { wt: t } : {}), ...(typeof s.wn === 'boolean' ? { wn: s.wn } : {}) }; };
@@ -74,7 +76,22 @@
   // عدد مرات الخطوة، وكم خلص منها، وتغييره
   S.many = (s) => s.n || 1; S.did = (s) => (s.n > 1 ? s.c || 0 : s.done ? 1 : 0);
   S.setDid = (s, c) => { const n = S.many(s); c = Math.max(0, Math.min(n, c)); if (n > 1) s.c = c; s.done = c >= n; };
-  S.touch = (x) => { x.at = Date.now(); };
+  S.touch = (x) => { x.at = Math.max(Date.now(), (x.at || 0) + 1); };
+  /* الكورس: الجلسات الجاية تُحسب ولا تُخزّن، فاليوم الفايت ينتقل لحاله لليوم المتاح بعده */
+  S.isCourse = (g) => g.cl > 0;
+  S.studied = (g) => g.cp + Object.values(g.clog).reduce((a, b) => a + b, 0);
+  S.courseOn = (g, d) => (g.ex[d] !== undefined ? g.ex[d] : (!g.from || d >= g.from) && g.wk.includes(C.dow(d)));
+  const plans = new WeakMap();
+  S.course = (g, today) => {
+    today = today || C.today(); const k = today + '|' + g.at, old = plans.get(g); if (old && old.k === k) return old;
+    const left = Math.max(0, g.cl - S.studied(g)), n = Math.ceil(left / g.cs), days = [], min = {}; let d = today;
+    for (let i = 0; i < 1100 && days.length < n; i++, d = C.add(d, 1)) if (!g.clog[d] && S.courseOn(g, d)) { min[d] = days.length < n - 1 ? g.cs : left - g.cs * (n - 1); days.push(d); }
+    const p = { k, left, n, days, min, short: n - days.length }; plans.set(g, p); return p;
+  };
+  S.full = (g) => (S.isCourse(g) ? S.studied(g) >= g.cl : g.steps.length ? g.steps.every((s) => s.done) : !!g.fin);
+  S.mins = (n) => { n = Math.round(n); const h = Math.floor(n / 60), m = n % 60, a = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? h + ' ساعات' : h + ' ساعة', b = m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : m + (m <= 10 ? ' دقائق' : ' دقيقة'); return !h ? b : a + (m ? ' و' + b : ''); };
+  // جلسة اليوم تظهر مع المهام، وليست مهمة محفوظة
+  const sessions = (iso) => S.all('goals').filter(S.isCourse).map((g) => { const m = g.clog[iso], p = m ? 0 : S.course(g).min[iso]; return m || p ? { id: 'c|' + g.id, title: g.title, date: iso, crs: m || p, time: null, part: null, anchor: null, repeat: null, important: false, mind: false, gid: g.id, gs: '', done: m ? { [iso]: true } : {}, skip: {}, ord: {} } : null; }).filter(Boolean);
   S.tasks = () => S.data.tasks.filter((t) => !t.del);
   S.habits = () => S.data.habits.filter((h) => !h.del);
   S.task = (i) => S.tasks().find((t) => t.id === i);
@@ -86,10 +103,10 @@
     if (t.anchor) { const d = { fajr: 300, dhuhr: 720, asr: 930, maghrib: 1050, isha: 1140 }; return d[t.anchor.p] + (t.anchor.w === 'قبل' ? -15 : t.anchor.w === 'بعد' ? 15 : 0); }
     return t.part ? P.PARTS[t.part].min : 9999;
   };
-  S.when = (t) => (t.time ? C.clock(C.mins(t.time)) : t.anchor ? t.anchor.w + ' ' + C.PRAYERS[t.anchor.p] : t.part ? P.PARTS[t.part].t : '');
+  S.when = (t) => (t.crs ? S.mins(t.crs) : t.time ? C.clock(C.mins(t.time)) : t.anchor ? t.anchor.w + ' ' + C.PRAYERS[t.anchor.p] : t.part ? P.PARTS[t.part].t : '');
   // الترتيب حسب الوقت، إلا ما رُتّب باليد لهذا اليوم. الجديد يدخل في مكانه حسب وقته
   S.on = (iso) => {
-    const L = S.tasks().filter((t) => !t.mind && (t.repeat ? iso >= t.date && !t.skip[iso] && P.hits(t.repeat, iso) : t.date === iso))
+    const L = S.tasks().filter((t) => !t.mind && (t.repeat ? iso >= t.date && !t.skip[iso] && P.hits(t.repeat, iso) : t.date === iso)).concat(sessions(iso))
       .sort((a, b) => S.minute(a) - S.minute(b) || (a.id < b.id ? -1 : 1)), has = (t) => t.ord && t.ord[iso] !== undefined, out = L.filter(has).sort((a, b) => a.ord[iso] - b.ord[iso]);
     if (!out.length) return L;
     L.filter((t) => !has(t)).forEach((t) => { const m = S.minute(t), i = m < 9999 ? out.findIndex((x) => S.minute(x) > m) : -1; if (i < 0) out.push(t); else out.splice(i, 0, t); });

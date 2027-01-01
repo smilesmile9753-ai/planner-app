@@ -58,7 +58,7 @@
     }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}</div></section>`;
   };
   const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="شو بدك تضيفي؟" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
-  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.late() + App.water() + habits(iso) + App.wird() + App.mindRow() : quick() + taskBox(iso, title) + habits(iso)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${iso === U.now ? App.skyCard(iso.slice(0, 7)) : ''}${App.mood(iso)}`;
+  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.late() + habits(iso) + App.wird() + App.mindRow() : quick() + taskBox(iso, title) + habits(iso)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${iso === U.now ? App.skyCard(iso.slice(0, 7)) : ''}${App.mood(iso)}${iso === U.now ? App.water() : ''}`;
 
   /* العروض */
   const V = {};
@@ -301,8 +301,8 @@ ${pick([['imp', 'موعد مهم']], t.important ? 'imp' : '', 'imp')}${r || t.d
     sel: (d) => { U.sel = d.d; render(); }, open: (d) => { U.sel = d.d; if (wide()) render(); else go('day'); },
     openmonth: (d) => { U.sel = C.make(C.parts(U.sel).y, +d.m, Math.min(C.parts(U.sel).d, C.daysIn(C.parts(U.sel).y, +d.m))); go('month'); },
     chart: (d) => { U.chart = +d.m; render(); },
-    done: (d) => { const t = S.task(d.id); if (t.done[d.d]) delete t.done[d.d]; else { t.done[d.d] = true; U.fx = { k: t.id, s: t.id + '|' + d.d }; } S.touch(t); commit(App.goalDone(t, !!t.done[d.d])); },
-    edit: (d) => editTask(d.id, d.d), move: (d) => move([S.task(d.id)]), moveall: () => move(S.late(U.now)),
+    done: (d) => { if (d.id.startsWith('c|')) return App.session(d.id.slice(2), d.d); const t = S.task(d.id); if (t.done[d.d]) delete t.done[d.d]; else { t.done[d.d] = true; U.fx = { k: t.id, s: t.id + '|' + d.d }; } S.touch(t); commit(App.goalDone(t, !!t.done[d.d])); },
+    edit: (d) => (d.id.startsWith('c|') ? App.editSession(d.id.slice(2), d.d) : editTask(d.id, d.d)), move: (d) => move([S.task(d.id)]), moveall: () => move(S.late(U.now)),
     // ضغطة: تم، والثانية: راحة، والثالثة: فارغة
     habit: (d) => { const h = S.habit(d.id), snap = S.snapshot(), v = h.log[d.d]; if (v === 'rest') delete h.log[d.d]; else h.log[d.d] = v ? 'rest' : 'done'; S.touch(h); if (v === 'done') commit('راحة. السلسلة ما بتنكسر', snap); else commit(); },
     habits: listHabits, newhabit: () => editHabit(),

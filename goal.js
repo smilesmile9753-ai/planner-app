@@ -2,6 +2,7 @@
 (function () {
   const X = window.App, { C, S, U, V, A, F, I, btn, esc, plain, open, top, sheet, say, commit, render, go } = X;
   const { HEX, field, change, pct, full, ofAll, back, linked, toDay, short, mname, cur, cury, shift } = X.G;
+  X.G.newGoal = (x) => { U.goal = x.id; U.allnotes = false; if (U.view !== 'goal') U.gback = U.view; U.view = 'goal'; scrollTo(0, 0); };
   const get = () => S.get('goals', U.goal), id = (g) => `data-id="${esc(g.id)}"`;
   const times = (n) => (n === 1 ? 'مرة' : n === 2 ? 'مرتين' : n <= 10 ? n + ' مرات' : n + ' مرة');
   const monthEnd = (ym) => ym + '-' + C.pad(C.daysIn(+ym.slice(0, 4), +ym.slice(5)));
@@ -105,10 +106,11 @@
 
   /* إضافة هدف وتعديله */
   A.gedit = (d) => {
-    const g = d.id ? S.get('goals', d.id) : null, sm = g ? g.month : d.m || null, sy = g ? g.year : d.y || null, ys = [...new Set([cury(), String(+cury() + 1), ...(sy ? [sy] : [])])].sort(), ms = [...new Set([...Array.from({ length: 13 }, (_, i) => shift(cur(), i)), ...(sm ? [sm] : [])])].sort();
-    open(`${top(g ? 'تعديل الهدف' : 'هدف جديد')}${field('الهدف', `<input name="title" required maxlength="120" autocomplete="off" placeholder="أجهّز معرض أعمالي" value="${g ? esc(g.title) : ''}">`)}${field('لأي وقت؟', `<select name="month"><option value="">هدف طويل، بدون وقت</option>${ys.map((x) => `<option value="y${x}" ${x === sy ? 'selected' : ''}>سنة ${x}</option>`).join('')}${ms.map((x) => `<option value="${x}" ${x === sm ? 'selected' : ''}>${mname(x)}</option>`).join('')}</select>`)}<label class="field" data-due style="${sm || sy ? 'display:none' : ''}">لحد إيمتى؟ (اختياري)<input name="due" type="date" value="${g && g.due ? g.due : ''}"></label><div class="field">الخطوات (اختياري)<div data-steps></div></div><button class="cta" value="ok">حفظ</button>${g ? '<button type="button" class="link danger" data-x="del">حذف الهدف</button>' : ''}`);
-    const read = editor(sheet.querySelector('[data-steps]'), g ? g.steps : []), was = sm || (sy ? 'y' + sy : '');
+    const g = d.id ? S.get('goals', d.id) : null; if (g && S.isCourse(g)) return X.editCourse(g); const sm = g ? g.month : d.m || null, sy = g ? g.year : d.y || null, ys = [...new Set([cury(), String(+cury() + 1), ...(sy ? [sy] : [])])].sort(), ms = [...new Set([...Array.from({ length: 13 }, (_, i) => shift(cur(), i)), ...(sm ? [sm] : [])])].sort();
+    open(`${top(g ? 'تعديل الهدف' : 'هدف جديد')}${g ? '' : X.kinds(false)}${field('الهدف', `<input name="title" required maxlength="120" autocomplete="off" placeholder="أجهّز معرض أعمالي" value="${g ? esc(g.title) : ''}">`)}${field('لأي وقت؟', `<select name="month"><option value="">هدف طويل، بدون وقت</option>${ys.map((x) => `<option value="y${x}" ${x === sy ? 'selected' : ''}>سنة ${x}</option>`).join('')}${ms.map((x) => `<option value="${x}" ${x === sm ? 'selected' : ''}>${mname(x)}</option>`).join('')}</select>`)}<label class="field" data-due style="${sm || sy ? 'display:none' : ''}">لحد إيمتى؟ (اختياري)<input name="due" type="date" value="${g && g.due ? g.due : ''}"></label><div class="field">الخطوات (اختياري)<div data-steps></div></div><button class="cta" value="ok">حفظ</button>${g ? '<button type="button" class="link danger" data-x="del">حذف الهدف</button>' : ''}`);
+    const read = editor(sheet.querySelector('[data-steps]'), g ? g.steps : []), was = sm || (sy ? 'y' + sy : ''), title = () => sheet.querySelector('[name=title]').value; if (d.t) sheet.querySelector('[name=title]').value = d.t;
     sheet.on = {
+      stay: { normal: () => {} }, course: () => X.editCourse(null, d, title()),
       change: (el) => { if (el.name === 'month') sheet.querySelector('[data-due]').style.display = el.value ? 'none' : ''; },
       ok: (f) => {
         const title = f.title.value.trim(), pick = f.month.value, year = pick[0] === 'y' ? pick.slice(1) : null, month = pick && !year ? pick : null, L = read(); if (!title) return false;
@@ -123,8 +125,8 @@
 
   /* العادة والمكافأة والسجل: كلها اختيارية */
   const extras = (g) => {
-    const h = g.hab && S.habit(g.hab), done = full(g), week = Array.from({ length: 7 }, (_, i) => C.add(U.now, i - 6));
-    const n = h ? week.filter((d) => h.log[d] === 'done').length : 0, chips = `${h ? '' : btn('ghab', '+ عادة بتقرّبك', 'pill')}${g.gift ? '' : btn('ggift', '+ مكافأة', 'pill')}`;
+    const crs = S.isCourse(g), h = !crs && g.hab && S.habit(g.hab), done = full(g), week = Array.from({ length: 7 }, (_, i) => C.add(U.now, i - 6));
+    const n = h ? week.filter((d) => h.log[d] === 'done').length : 0, chips = `${h || crs ? '' : btn('ghab', '+ عادة بتقرّبك', 'pill')}${g.gift ? '' : btn('ggift', '+ مكافأة', 'pill')}`;
     return `${h ? btn('ghab', `<span class="row" style="justify-content:flex-start"><span class="t ${h.color}">${I(h.icon)}</span><span class="grow"><span class="s">العادة اللي بتقرّبك</span><br>${esc(h.title)}</span>${I('pen', 18)}</span><span class="wkd" aria-hidden="true">${week.map((d) => `<i class="${h.log[d] === 'done' ? 'ok' : ''}"></i>`).join('')}</span><span class="s">${n} من آخر 7 أيام</span>`, 'g box hab') : ''}${g.gift ? btn('ggift', `<span class="t am">${I(done ? 'star' : 'lock')}</span><span class="grow"><span class="s">${done ? 'مكافأتك صارت إلك' : 'مكافأتك لما توصلي'}</span><br>${esc(g.gift)}</span>${I('pen', 18)}`, 'g box gift') : ''}${chips ? `<div class="chips">${chips}</div>` : ''}`;
   };
   A.ghab = () => {
@@ -151,6 +153,6 @@
 
   V.goal = () => {
     const g = get(); if (!g) { U.view = 'goals'; return V.goals(); }
-    return `${plain('الهدف', U.gback && U.gback !== 'goal' ? U.gback : 'goals')}<section class="g gtop"><span class="t ${g.color}">${I(g.icon)}</span><span class="grow"><span class="s">${g.month ? 'هدف ' + mname(g.month) : g.year ? 'هدف سنة ' + g.year : 'هدف طويل'}</span><h2>${esc(g.title)}</h2></span><b>${pct(g)}%</b></section>${duration(g)}${steps(g)}${extras(g)}${notes(g)}<div class="row" style="padding:0 4px">${btn('gedit', 'تعديل الهدف', 'link', id(g))}${full(g) ? '' : btn('gplan', 'وزّعيه على الأيام', 'link', id(g))}</div>`;
+    return `${plain('الهدف', U.gback && U.gback !== 'goal' ? U.gback : 'goals')}<section class="g gtop"><span class="t ${g.color}">${I(g.icon)}</span><span class="grow"><span class="s">${S.isCourse(g) ? 'كورس' : g.month ? 'هدف ' + mname(g.month) : g.year ? 'هدف سنة ' + g.year : 'هدف طويل'}</span><h2>${esc(g.title)}</h2></span><b>${pct(g)}%</b></section>${S.isCourse(g) ? X.course(g) : duration(g) + steps(g)}${extras(g)}${notes(g)}<div class="row" style="padding:0 4px">${btn('gedit', S.isCourse(g) ? 'تعديل الكورس' : 'تعديل الهدف', 'link', id(g))}${full(g) || S.isCourse(g) ? '' : btn('gplan', 'وزّعيه على الأيام', 'link', id(g))}</div>`;
   };
 })();

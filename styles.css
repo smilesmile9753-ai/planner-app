@@ -295,3 +295,15 @@ dialog .inp{background:#F1ECFD;color:var(--ink)}.ed1+.ed1{border-top:1px solid r
 .tag{background:#E4DAFF;color:#4322B5;border-radius:12px;padding:2px 10px;font-size:13px;font-weight:500;white-space:nowrap}
 .cnt1{color:var(--ink);font-size:15px}.cnt1 b{min-width:40px;text-align:center;font-size:18px;font-weight:600}.cnt1 .pill{padding:0;font-size:20px}
 .ed1 .up svg{transform:rotate(90deg)}.ed1 .dn svg{transform:rotate(-90deg)}.ed1 .pill{padding:0}.ed1 .pill:disabled{opacity:.3}
+
+/* الكورس */
+.kinds .pill{width:100%}
+.unit{display:flex;align-items:center;gap:8px;min-height:50px;border-radius:16px;background:#F1ECFD;padding:0 14px;color:var(--sub);font-size:14px}.unit:focus-within{outline:2px solid var(--vi)}
+.field .unit input{flex:1;min-width:0;width:0;min-height:48px;padding:0;background:none;border-radius:0;font-size:19px;font-weight:600;outline:0}
+.plan.bad{background:#FFE4EA;color:#8F1238}.plan.low{background:#FFE9C7;color:#6E3D00}
+.ccal{padding-bottom:14px}.ccal .arrows{gap:2px}
+.c7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.c7.wd{margin:0 0 4px}
+.fast{padding-top:4px}.fast button{min-height:44px;border-radius:14px;background:rgba(255,255,255,.75);font-size:12px}.fast button[aria-pressed=true]{background:var(--ink);color:#fff}
+.cd button{min-height:44px;border-radius:14px;border:1.5px solid transparent;font-size:16px}.cd button:disabled{color:#746F96;cursor:default}
+.cd .on,.ckey .on{background:#6A41EE;color:#fff}.cd .sp,.ckey .sp{border:1.5px solid #9B80F0;color:#4322B5}.cd .ok,.ckey .ok{background:#CFC0FA;color:#2E1585}.cd .ok{font-weight:600}.cd .now{box-shadow:0 0 0 2px var(--pk)}
+.ckey{display:flex;gap:16px;padding-top:12px}.ckey span{display:flex;align-items:center;gap:6px}.ckey i{width:14px;height:14px;border-radius:5px}
