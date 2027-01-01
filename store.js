@@ -1,7 +1,7 @@
 /* حفظ البيانات على الجهاز. كل عنصر له معرّف ووقت تعديل، تعتمد عليهما المزامنة */
 (function () {
   const C = window.Core, P = window.Parse, KEY = 'planner.v1';
-  const blank = () => ({ v: 1, tasks: [], habits: [], goals: [], focus: [], dhikr: [], dtext: [], mood: [], water: [], set: { hijri: 0, week: 0, am: '10:00', bef: 60 } });
+  const blank = () => ({ v: 1, tasks: [], habits: [], goals: [], focus: [], dhikr: [], dtext: [], mood: [], water: [], walk: [], set: { hijri: 0, week: 0, am: '10:00', bef: 60 } });
   const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
   const str = (s, n) => String(s == null ? '' : s).slice(0, n);
   const PRAY = Object.keys(C.PRAYERS), COL = ['vi', 'pi', 'am', 'bl'], ICONS = ['walk', 'book', 'chat', 'pen', 'cup', 'star'];
@@ -41,6 +41,8 @@
     list('goals', (g) => g.title, (g) => ({ title: str(g.title, 120), due: isDay(g.due) ? g.due : null, ...extra(g), month: /^\d{4}-(0[1-9]|1[0-2])$/.test(g.month) ? g.month : null, year: !g.month && /^20\d{2}$/.test(g.year) ? String(g.year) : null, fin: !!g.fin, fd: isDay(g.fd) ? g.fd : null, color: COL.includes(g.color) ? g.color : 'vi', icon: ICONS.includes(g.icon) || g.icon === 'goal' ? g.icon : 'goal', steps: (Array.isArray(g.steps) ? g.steps : []).filter((s) => s && s.t).map(step) }));
     // يوم الماء: معرّفه تاريخه، وlog كل شربة بالمل، فتنجمع شربات الجهازين
     list('water', (x) => isDay(x.id), (x) => ({ log: Object.fromEntries(Object.entries(x.log || {}).filter(([k, n]) => /^[a-z0-9]{6,24}$/.test(k) && num(n) > 0 && n <= 2000)) }));
+    // المشي: YYYY-MM-DD خطوات اليوم، وYYYY-MM هدف الشهر
+    list('walk', (x) => isDay(x.id) || /^\d{4}-(0[1-9]|1[0-2])$/.test(x.id), (x) => ({ n: Math.max(0, Math.min(x.id.length > 7 ? 100000 : 3100000, Math.round(num(x.n)) || 0)) }));
     list('focus', (f) => isDay(f.date) && num(f.min) > 0, (f) => ({ date: f.date, min: num(f.min), label: str(f.label, 80) }));
     // يوم الأذكار: معرّفه تاريخه، فيندمج من الجهازين. log عدد كل ذكر، وt مجموع التسبيح
     list('dhikr', (x) => isDay(x.id), (x) => ({ done: { ...(x.done && x.done.m === true ? { m: true } : {}), ...(x.done && x.done.e === true ? { e: true } : {}) }, log: Object.fromEntries(Object.entries(x.log || {}).filter(([k, n]) => /^[me]\|.{1,40}$/.test(k) && num(n) > 0)), t: num(x.t) }));

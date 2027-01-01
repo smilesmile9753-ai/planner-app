@@ -1,6 +1,6 @@
 /* المزامنة بين الأجهزة. البيانات تُشفّر على الجهاز قبل إرسالها، والمال لا يدخل هنا أبداً */
 (function (root) {
-  const LISTS = ['tasks', 'habits', 'goals', 'focus', 'dhikr', 'dtext', 'mood', 'water'], MAPS = ['done', 'skip', 'log', 'ord', 'notes', 'ex', 'clog'];
+  const LISTS = ['tasks', 'habits', 'goals', 'focus', 'dhikr', 'dtext', 'mood', 'water', 'walk'], MAPS = ['done', 'skip', 'log', 'ord', 'notes', 'ex', 'clog'];
   const st = (v) => JSON.stringify(v === undefined ? null : v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, y) => { o[y] = x[y]; return o; }, {}) : x));
   const eq = (a, b) => st(a) === st(b);
   const byId = (L) => new Map(L.map((x) => [x.id, x]));
