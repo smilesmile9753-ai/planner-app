@@ -195,4 +195,18 @@
   };
   A.tdel = (x) => { const snap = S.snapshot(), t = S.get('dtext', x.id); if (!t) return; t.del = true; S.touch(t); commit('انحذف', snap); };
   X.dhikr = { items, history, day };
+
+  /* تذكير المساء: إشعار مكتوب كل يوم، ويفتح أذكار المساء مباشرة. لا يصل إذا خلصت أذكار مساء اليوم */
+  const rem = () => ({ on: S.data.set.dn !== false, t: S.data.set.dt || '18:00' });
+  X.dhikrPlan = (now, at) => {
+    const r = rem(), out = []; if (!r.on) return out;
+    for (let i = 0; i < 14; i++) { const d = C.add(C.today(), i), x = day(d); if (!(x && x.done.e)) out.push({ k: 'dhikr|' + d, at: at(d, C.mins(r.t)), t: 'أذكار المساء', b: 'صار وقت أذكارك. اضغطي هون لتبدئي' }); }
+    return out.filter((x) => x.at > now);
+  };
+  X.dhikrSet = () => {
+    const r = rem(), T = Array.from({ length: 18 }, (_, i) => C.pad(15 + (i >> 1)) + (i % 2 ? ':30' : ':00'));
+    return `<section class="g box"><h2 class="h">الأذكار</h2><div class="row set"><span>تذكير المساء</span>${btn('dsw', r.on ? 'شغّال' : 'متوقف', 'pill', `aria-pressed="${r.on}"`)}</div>${r.on ? `<label class="row set"><span>الساعة</span><select data-s="dt">${T.map((t) => `<option value="${t}" ${t === r.t ? 'selected' : ''}>${C.clock(C.mins(t))}</option>`).join('')}</select></label>${X.alertsOn() ? '' : '<p class="s" style="padding-bottom:6px">حتى يوصلك على هذا الجهاز، شغّلي التنبيهات من فوق.</p>'}` : ''}</section>`;
+  };
+  A.dsw = () => { S.data.set.dn = !rem().on; commit(); };
+  X.arrive.dhikr = () => A.dopen({ s: 'e' });
 })();

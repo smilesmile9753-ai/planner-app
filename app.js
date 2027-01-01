@@ -58,7 +58,7 @@
     }).join('')}${btn('newhabit', `<span class="g" style="color:var(--vi)">${I('plus', 24)}</span><span>عادة جديدة</span>`, 'habit')}</div></section>`;
   };
   const quick = () => `<form class="g quick" data-f="quick"><span style="color:var(--vi);display:flex">${I('pen', 20)}</span><input id="q" name="q" type="text" autocomplete="off" enterkeyhint="done" aria-label="إضافة سريعة" placeholder="شو بدك تضيفي؟" value="${esc(U.draft)}"><button class="r" type="submit" aria-label="إضافة المكتوب">${I('next', 18, 2)}</button></form>`;
-  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.late() + habits(iso) + App.wird() + App.mindRow() : quick() + taskBox(iso, title) + habits(iso)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${iso === U.now ? App.skyCard(iso.slice(0, 7)) : ''}${App.mood(iso)}${iso === U.now ? App.walk() + App.water() : ''}`;
+  const dayBlocks = (iso, title, goals) => `${iso === U.now ? taskBox(iso, 'مهام اليوم', true) + App.waterRow() + App.late() + habits(iso) + App.wird() + App.mindRow() : quick() + taskBox(iso, title) + habits(iso)}${goals ? App.monthGoals(iso.slice(0, 7), true) : ''}${iso === U.now ? App.skyCard(iso.slice(0, 7)) : ''}${App.mood(iso)}${iso === U.now ? App.walk() + App.water() : ''}`;
 
   /* العروض */
   const V = {};
@@ -144,7 +144,7 @@
     return `${plain('الإعدادات')}<section class="g box"><h2 class="h">التاريخ</h2>
 <label class="row set"><span>أول يوم بالأسبوع</span><select data-s="week">${opt('0', 'الأحد', String(s.week))}${opt('1', 'الاثنين', String(s.week))}${opt('6', 'السبت', String(s.week))}</select></label>
 <div class="row set"><span>تعديل الهجري</span><span class="row" style="gap:4px">${btn('hijri', '−', 'r pill', 'data-n="-1" aria-label="يوم أقل" style="padding:0;font-size:20px"')}<span style="min-width:78px;text-align:center;font-size:14px">${s.hijri === 0 ? 'بدون تعديل' : s.hijri > 0 ? 'يوم زيادة' : 'يوم ناقص'}</span>${btn('hijri', I('plus', 16, 2.2), 'r pill', 'data-n="1" aria-label="يوم أكثر" style="padding:0"')}</span></div></section>
-${App.alerts()}${App.waterSet()}<section class="g box"><h2 class="h">نسخة احتياطية</h2><p class="s">احفظي نسخة كل فترة، حتى لو المزامنة شغّالة.${noMoney ? '' : ' المال إله نسخة لحاله من إعدادات المال.'}</p><div class="chips" style="padding:10px 0">${btn('export', 'حفظ نسخة', 'pill')}${btn('import', 'استرجاع نسخة', 'pill')}</div><input id="file" type="file" accept=".json,application/json" hidden></section>
+${App.alerts()}${App.dhikrSet()}${App.waterSet()}<section class="g box"><h2 class="h">نسخة احتياطية</h2><p class="s">احفظي نسخة كل فترة، حتى لو المزامنة شغّالة.${noMoney ? '' : ' المال إله نسخة لحاله من إعدادات المال.'}</p><div class="chips" style="padding:10px 0">${btn('export', 'حفظ نسخة', 'pill')}${btn('import', 'استرجاع نسخة', 'pill')}</div><input id="file" type="file" accept=".json,application/json" hidden></section>
 ${window.Sync.box()}`;
   };
   const NAV = [['cal', 'التقويم', 'cal'], ['goals', 'الأهداف', 'goal'], ['year', 'السنة', 'grid'], ['money', 'المال', 'wallet'], ['dhikr', 'الأذكار', 'beads']].filter((x) => !(noMoney && x[0] === 'money'));
@@ -357,7 +357,7 @@ saveall: () => {
   setInterval(tick, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   matchMedia('(min-width:1000px)').addEventListener('change', render);
-  const App = window.App = { C, S, M, U, V, A, F, I, btn, esc, gear, plain, open, top, sheet, say, commit, render, go, dayTitle, when, noMoney, quiet: () => { clearTimeout(tt); toast.innerHTML = ''; } };
+  const App = window.App = { arrive: {}, C, S, M, U, V, A, F, I, btn, esc, gear, plain, open, top, sheet, say, commit, render, go, dayTitle, when, noMoney, quiet: () => { clearTimeout(tt); toast.innerHTML = ''; } };
   App.start = () => {
   S.load(); M.load(); window.Sync.start(); render();
   if (S.broken || M.broken) say('في بيانات تالفة على الجهاز. حفظت نسخة منها وبدأت من جديد');

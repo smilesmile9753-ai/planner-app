@@ -1,5 +1,5 @@
 /* يجعل التطبيق يفتح بدون إنترنت. الشبكة أولاً حتى تصل التحديثات */
-const NAME = 'planner-30';
+const NAME = 'planner-31';
 const FILES = ['./', 'index.html', 'styles.css', 'core.js', 'parse.js', 'store.js', 'money.js', 'app.js', 'sections.js', 'goal.js', 'course.js', 'habits.js', 'mind.js', 'sky.js', 'adhkar.js', 'dhikr.js', 'mood.js', 'walk.js', 'water.js', 'amiri-400.woff2', 'sync.js', 'alerts.js', 'chat.js', 'wallet.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('planner-') && x !== NAME).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
@@ -19,5 +19,6 @@ self.addEventListener('push', (e) => {
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((L) => { const w = L.find((c) => c.url.startsWith(self.registration.scope)); return w ? w.focus() : self.clients.openWindow('./'); }));
+  const to = (/^(water|dhikr)\|/.exec(e.notification.tag) || [])[1]; // الماء يفتح عند سطره، والأذكار تفتح للقراءة
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((L) => { const w = L.find((c) => c.url.startsWith(self.registration.scope)); if (!w) return self.clients.openWindow(to ? './#' + to : './'); if (to) w.postMessage(to); return w.focus(); }));
 });

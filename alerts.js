@@ -26,7 +26,8 @@
       });
     }
     const L = out.filter((x) => x.at > now).sort((a, b) => a.at - b.at).slice(0, MAXN);
-    // المواعيد المهمة أولاً، والماء يأخذ ما بقي من العدد فقط
+    // المواعيد المهمة أولاً، ثم الأذكار، والماء يأخذ ما بقي من العدد فقط
+    L.push(...App.dhikrPlan(now, at).slice(0, MAXN - L.length));
     return L.concat(App.waterPlan(now, at).slice(0, MAXN - L.length)).sort((a, b) => a.at - b.at);
   };
 
@@ -82,10 +83,15 @@
     const s = S.data.set, opt = (v, t, c) => `<option value="${v}" ${String(v) === String(c) ? 'selected' : ''}>${t}</option>`, on = can && here(), cfg = Y.state().cfg;
     const phone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
     const why = !cfg ? 'التنبيهات بتحتاج حساب المزامنة. سجّلي أول من قسم «الحساب والمزامنة» تحت.' : !can ? (phone ? 'افتحي مخططي من أيقونته على الشاشة الرئيسية حتى تشتغل الإشعارات. من Safari: مشاركة، ثم «إضافة إلى الشاشة الرئيسية».' : 'هذا المتصفح ما بيدعم الإشعارات.') : '';
-    return `<section class="g box" style="padding-bottom:14px"><div class="row"><h2 class="h">التنبيهات</h2>${on ? '<span class="s">شغّالة على هذا الجهاز</span>' : ''}</div><p class="s">إشعار مكتوب للمهام المعلّمة «موعد مهم». والماء إله إعداداته تحت.</p>${why ? `<p class="s" style="padding-top:6px">${why}</p>` : `
+    return `<section class="g box" style="padding-bottom:14px"><div class="row"><h2 class="h">التنبيهات</h2>${on ? '<span class="s">شغّالة على هذا الجهاز</span>' : ''}</div><p class="s">إشعار مكتوب للمهام المعلّمة «موعد مهم». والأذكار والماء إلهم إعداداتهم تحت.</p>${why ? `<p class="s" style="padding-top:6px">${why}</p>` : `
 <label class="row set"><span>إشعار الصباح</span><select data-s="am">${[6, 7, 8, 9, 10, 11, 12].map((h) => opt(C.pad(h) + ':00', C.clock(h * 60), s.am)).join('')}</select></label>
 <label class="row set"><span>قبل الموعد</span><select data-s="bef">${[[15, 'ربع ساعة'], [30, 'نص ساعة'], [60, 'ساعة'], [120, 'ساعتين']].map(([v, t]) => opt(v, t, s.bef)).join('')}</select></label>
 <div class="chips" style="padding:10px 0">${on ? btn('altest', 'جرّبي إشعار', 'pill') + btn('aloff', 'إيقاف على هذا الجهاز', 'pill') : btn('alon', 'شغّلي التنبيهات', 'pill dark')}</div><p class="s">اسم الموعد بيتشفّر على جهازك، والخدمة بتعرف وقت الإرسال بس. الاسم بيظهر على شاشة القفل.</p>`}</section>`;
   };
+  // الضغط على إشعار يفتح مكانه. نافذة تعديل مفتوحة لا نغلقها، حتى لا يضيع المكتوب
+  const arrive = (k) => { if (!Object.prototype.hasOwnProperty.call(App.arrive, k) || sheet.open) return; U.now = C.today(); App.arrive[k](); };
+  const start = App.start;
+  App.start = () => { start(); const k = location.hash.slice(1); if (App.arrive[k]) { history.replaceState(null, '', location.pathname); arrive(k); } };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => arrive(e.data));
   root.Alerts = { plan, seal, refresh };
 })(window);
