@@ -23,7 +23,7 @@
   const course = (g) => { const n = (v, a, b) => Number.isInteger(v) && v >= a && v <= b; if (!n(g.cl, 1, 60000)) return {}; return { cl: g.cl, cp: n(g.cp, 0, g.cl) ? g.cp : 0, cs: n(g.cs, 5, 600) ? g.cs : 45, wk: (Array.isArray(g.wk) ? [...new Set(g.wk)] : []).filter((d) => n(d, 0, 6)).sort(), ex: map(g.ex, (x) => typeof x === 'boolean'), clog: map(g.clog, (x) => n(x, 1, 1440)), ...(typeof g.off === 'boolean' ? { off: g.off } : {}) }; };
   // n كم مرة، وc كم خلص منها. الخطوة العادية بدونهما
   const step = (s) => { const o = { t: str(s.t, 200), done: !!s.done }; if (Number.isInteger(s.n) && s.n >= 1 && s.n <= 99) { o.n = s.n; if (s.n > 1) { o.c = Number.isInteger(s.c) ? Math.max(0, Math.min(s.n, s.c)) : s.done ? s.n : 0; o.done = o.c >= s.n; } } return o; };
-  const wset = (s) => { const t = Array.isArray(s.wt) ? [...new Set(s.wt.filter((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)))].sort().slice(0, 8) : []; return { ...(Number.isInteger(s.wg) && s.wg >= 300 && s.wg <= 3000 ? { wg: s.wg } : {}), ...(t.length ? { wt: t } : {}), ...(typeof s.wn === 'boolean' ? { wn: s.wn } : {}) }; };
+  const wset = (s) => { const t = Array.isArray(s.wt) ? [...new Set(s.wt.filter((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)))].sort().slice(0, 8) : []; return { ...(Number.isInteger(s.wg) && s.wg >= 300 && s.wg <= 3000 ? { wg: s.wg } : {}), ...(Number.isInteger(s.ws) && s.ws >= 50 && s.ws <= 1000 ? { ws: s.ws } : {}), ...(t.length ? { wt: t } : {}), ...(typeof s.wn === 'boolean' ? { wn: s.wn } : {}) }; };
   const map = (o, ok) => { const out = {}; for (const k in o || {}) if (isDay(k) && ok(o[k])) out[k] = o[k]; return out; };
   // يقبل البيانات السليمة فقط، سواء من الجهاز أو من ملف نسخة احتياطية
   function clean(d) {
