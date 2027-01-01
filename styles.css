@@ -307,3 +307,7 @@ dialog .inp{background:#F1ECFD;color:var(--ink)}.ed1+.ed1{border-top:1px solid r
 .cd button{min-height:44px;border-radius:14px;border:1.5px solid transparent;font-size:16px}.cd button:disabled{color:#746F96;cursor:default}
 .cd .on,.ckey .on{background:#6A41EE;color:#fff}.cd .sp,.ckey .sp{border:1.5px solid #9B80F0;color:#4322B5}.cd .ok,.ckey .ok{background:#CFC0FA;color:#2E1585}.cd .ok{font-weight:600}.cd .now{box-shadow:0 0 0 2px var(--pk)}
 .ckey{display:flex;gap:16px;padding-top:12px}.ckey span{display:flex;align-items:center;gap:6px}.ckey i{width:14px;height:14px;border-radius:5px}
+
+/* نقل إلى شهر */
+.ckb{width:26px;height:26px;border-radius:9px;border:1.5px solid var(--line);display:grid;place-items:center;flex:none;color:transparent}.pk[aria-pressed=true] .ckb{background:var(--vi);border-color:var(--vi);color:#fff}
+.pk.sw{background:#F1ECFD;border-radius:16px;padding:8px 14px}.task .tag{flex:none}

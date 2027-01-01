@@ -9,7 +9,7 @@
   const full = S.full;
   const local = (ms) => { const d = new Date(ms || Date.now()); return C.make(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
   // يوم اكتمال الهدف الطويل، حتى تبقى نجمته في شهرها
-  X.stamp = () => S.all('goals').forEach((g) => { const f = full(g); if (f && !g.fd) g.fd = local(g.at); else if (!f && g.fd) g.fd = null; });
+  X.stamp = () => { S.mirror(); S.all('goals').forEach((g) => { const f = full(g); if (f && !g.fd) g.fd = local(g.at); else if (!f && g.fd) g.fd = null; }); };
   const goalsOf = (ym) => S.all('goals').filter((g) => full(g) && (g.month || (g.fd || local(g.at)).slice(0, 7)) === ym).map((g) => g.id).sort();
   const tasksOf = (ym) => { const L = []; S.tasks().forEach((t) => { if (t.mind) return; for (const d in t.done) if (d.startsWith(ym) && !t.skip[d] && (t.repeat || d === t.date)) L.push(d + '|' + t.id); }); S.all('goals').filter(S.isCourse).forEach((g) => { for (const d in g.clog) if (d.startsWith(ym)) L.push(d + '|c|' + g.id); }); return L.sort().map((k) => k.slice(11) + '|' + k.slice(0, 10)); };
 

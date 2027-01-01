@@ -16,9 +16,9 @@
   /* الإضافة والتعديل */
   X.kinds = (crs) => `<div class="two kinds" role="group" aria-label="نوع الهدف"><button type="button" class="pill" data-x="normal" aria-pressed="${!crs}">هدف عادي</button><button type="button" class="pill" data-x="course" aria-pressed="${crs}">كورس</button></div>`;
   const unit = (name, v, u, max) => `<label class="unit"><input name="${name}" inputmode="${name === 'x' ? 'decimal' : 'numeric'}" maxlength="${max}" autocomplete="off" value="${v}"><span>${u}</span></label>`;
-  X.editCourse = (g, d, t) => {
+  X.editCourse = (g, d, t, src) => {
     const pre = g ? String(Math.round(g.cp / 60 * 100) / 100) : '0';
-    open(`${top(g ? 'تعديل الكورس' : 'هدف جديد')}${g ? '' : X.kinds(true)}${field('اسم الكورس', `<input name="title" required maxlength="120" autocomplete="off" placeholder="كورس موشن جرافيك" value="${esc(g ? g.title : t || '')}">`)}<div class="field">مدة الكورس<div class="two">${unit('h', g ? Math.floor(g.cl / 60) : '', 'ساعة', 3)}${unit('m', g ? g.cl % 60 : '', 'دقيقة', 2)}</div></div><div class="two"><div class="field">خلصتِ منه قبل${unit('x', pre, 'ساعة', 5)}</div><div class="field">كل جلسة${unit('p', g ? g.cs : 45, 'دقيقة', 3)}</div></div>${field('من يوم', `<input name="from" type="date" required value="${(g && g.from) || U.now}">`)}<p class="plan" data-plan role="status"></p><button class="cta" value="ok">حفظ</button>${g ? '<button type="button" class="link danger" data-x="del">حذف الكورس</button>' : '<p class="s">الأيام بتختاريها من التقويم بعد الحفظ.</p>'}`);
+    open(`${top(g ? 'تعديل الكورس' : 'هدف جديد')}${g || src ? '' : X.kinds(true)}${field('اسم الكورس', `<input name="title" required maxlength="120" autocomplete="off" placeholder="كورس موشن جرافيك" value="${esc(g ? g.title : t || '')}">`)}<div class="field">مدة الكورس<div class="two">${unit('h', g ? Math.floor(g.cl / 60) : '', 'ساعة', 3)}${unit('m', g ? g.cl % 60 : '', 'دقيقة', 2)}</div></div><div class="two"><div class="field">خلصتِ منه قبل${unit('x', pre, 'ساعة', 5)}</div><div class="field">كل جلسة${unit('p', g ? g.cs : 45, 'دقيقة', 3)}</div></div>${field('من يوم', `<input name="from" type="date" required value="${(g && g.from) || (src && src.from) || U.now}">`)}<p class="plan" data-plan role="status"></p><button class="cta" value="ok">حفظ</button>${g ? '<button type="button" class="link danger" data-x="del">حذف الكورس</button>' : '<p class="s">الأيام بتختاريها من التقويم بعد الحفظ.</p>'}`);
     const f = sheet.firstElementChild.elements;
     const read = () => {
       const h = num(f.h.value), m = num(f.m.value), x = num(f.x.value), p = num(f.p.value), cl = h * 60 + m, cp = g && f.x.value === pre ? g.cp : Math.round(x * 60), log = g ? S.studied(g) - g.cp : 0;
@@ -32,7 +32,7 @@
       stay: { course: () => {} }, normal: () => A.gedit({ ...(d || {}), t: f.title.value }),
       ok: () => {
         const title = f.title.value.trim(), r = read(); if (!title) return false; if (r.err) { show(); sheet.querySelector('[data-plan]').classList.add('bad'); return false; }
-        change(() => { if (g) { Object.assign(g, { title }, r.v); S.touch(g); } else { const x = S.put('goals', { title, month: null, year: null, due: null, fin: false, steps: [], ...r.v, ...base() }); newGoal(x); } }, g ? 'انحفظ التعديل' : 'انضاف الكورس'); U.goalTab = 'month';
+        change(() => { if (g) { Object.assign(g, { title }, r.v); S.touch(g); } else { const x = S.put('goals', { title, month: null, year: null, due: null, fin: false, steps: [], ...r.v, ...base(), ...(src ? { par: src.par, ps: src.ps } : {}) }); if (src) src.done(x); newGoal(x); } }, g ? 'انحفظ التعديل' : 'انضاف الكورس'); U.goalTab = 'month';
       },
       del: () => change(() => { g.del = true; S.touch(g); }, 'انحذف الكورس')
     };

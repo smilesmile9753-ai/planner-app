@@ -17,7 +17,7 @@
   }
   // خانات جديدة تُكتب فقط إذا كانت موجودة، حتى لا يمسحها جهاز ما زال على نسخة أقدم
   const extra = (g) => ({ ...course(g),
-    ...(g.from === '' || isDay(g.from) ? { from: g.from } : {}), ...(typeof g.hab === 'string' ? { hab: str(g.hab, 40) } : {}), ...(typeof g.gift === 'string' ? { gift: str(g.gift, 120) } : {}),
+    ...(g.from === '' || isDay(g.from) ? { from: g.from } : {}), ...(typeof g.hab === 'string' ? { hab: str(g.hab, 40) } : {}), ...(typeof g.gift === 'string' ? { gift: str(g.gift, 120) } : {}), ...(typeof g.par === 'string' ? { par: str(g.par, 40), ps: str(g.ps, 200) } : {}),
     ...(g.notes && typeof g.notes === 'object' ? { notes: Object.fromEntries(Object.entries(g.notes).filter(([k, x]) => /^[a-z0-9]{6,24}$/.test(k) && x && isDay(x.d) && x.t).map(([k, x]) => [k, { d: x.d, t: str(x.t, 200) }])) } : {}) });
   // هدف الكورس بالدقائق: cl مدته، cp ما خلص قبل البداية، cs الجلسة، wk أيام الأسبوع، ex يوم محدد اه أو لا، clog ما انعمل بكل يوم
   const course = (g) => { const n = (v, a, b) => Number.isInteger(v) && v >= a && v <= b; if (!n(g.cl, 1, 60000)) return {}; return { cl: g.cl, cp: n(g.cp, 0, g.cl) ? g.cp : 0, cs: n(g.cs, 5, 600) ? g.cs : 45, wk: (Array.isArray(g.wk) ? [...new Set(g.wk)] : []).filter((d) => n(d, 0, 6)).sort(), ex: map(g.ex, (x) => typeof x === 'boolean'), clog: map(g.clog, (x) => n(x, 1, 1440)) }; };
@@ -89,6 +89,12 @@
     const p = { k, left, n, days, min, short: n - days.length }; plans.set(g, p); return p;
   };
   S.full = (g) => (S.isCourse(g) ? S.studied(g) >= g.cl : g.steps.length ? g.steps.every((s) => s.done) : !!g.fin);
+  // خطوة نزلت لشهر صارت هدفاً مرتبطاً: par الهدف الأصلي، وps اسم الخطوة إذا كان الهدف كله خطوة واحدة
+  S.childOf = (g, t) => S.all('goals').find((c) => c.par === g.id && (c.ps ? c.ps === t : c.steps.some((x) => x.t === t)));
+  S.mirror = () => S.all('goals').forEach((c) => {
+    const p = c.par && S.get('goals', c.par); if (!p) return;
+    (c.ps ? [[c.ps, S.full(c)]] : c.steps.map((x) => [x.t, x.done, S.did(x)])).forEach(([t, done, n]) => { const s = p.steps.find((x) => x.t === t); if (!s) return; const v = done ? S.many(s) : n || 0; if (S.did(s) !== v) { S.setDid(s, v); S.touch(p); } });
+  });
   S.mins = (n) => { n = Math.round(n); const h = Math.floor(n / 60), m = n % 60, a = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? h + ' ساعات' : h + ' ساعة', b = m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : m + (m <= 10 ? ' دقائق' : ' دقيقة'); return !h ? b : a + (m ? ' و' + b : ''); };
   // جلسة اليوم تظهر مع المهام، وليست مهمة محفوظة
   const sessions = (iso) => S.all('goals').filter(S.isCourse).map((g) => { const m = g.clog[iso], p = m ? 0 : S.course(g).min[iso]; return m || p ? { id: 'c|' + g.id, title: g.title, date: iso, crs: m || p, time: null, part: null, anchor: null, repeat: null, important: false, mind: false, gid: g.id, gs: '', done: m ? { [iso]: true } : {}, skip: {}, ord: {} } : null; }).filter(Boolean);
