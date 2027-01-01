@@ -48,11 +48,13 @@
   };
 
   /* الخطوات في الصفحة */
+  const ahead = (g, t) => linked(g, t).filter((x) => !x.mind && !x.repeat && !x.done[x.date] && x.date >= U.now);
+  const dated = (g, s, i) => { const k = ahead(g, s.t).length; return btn('ghand', k ? (k === 1 ? 'يوم واحد' : k === 2 ? 'يومين' : k <= 10 ? k + ' أيام' : k + ' يوم') : 'حددي أيام', 'pill' + (k ? ' dark' : ''), `${id(g)} data-i="${i}" aria-label="أيام ${esc(s.t)}"`); };
   const stepRow = (g, s, i) => {
     const kid = S.childOf(g, s.t), n = S.many(s), c = HEX[g.color], box = `<span class="chk" style="margin-right:-9px"><span style="${s.done ? `background:${c};border-color:${c};color:#fff` : ''}">${I('tick', 15, 3)}</span></span>`;
     if (kid) return `<div class="task${s.done ? ' done' : ''}" data-k="${i}" style="--c:${c}">${btn('goal', `${box}<span class="grow"><span class="tx">${esc(s.t)}</span>${n > 1 ? `<br><span class="s">${S.did(s)} من ${n}</span>` : S.isCourse(kid) ? `<br><span class="s">${ofAll(kid)}${S.course(kid).n && !S.course(kid).days.length ? '، بدون أيام لسا' : ''}</span>` : ''}</span><span class="tag">${S.isCourse(kid) ? 'كورس' : kid.month ? 'ب' + C.MONTHS[+kid.month.slice(5) - 1] : 'هدف لحاله'}</span>${I('next', 16, 2)}`, 'open', id(kid))}</div>`;
     const wide = !g.month && n === 1 && !s.done;
-    return `<div class="task${s.done ? ' done' : ''}${wide ? ' wide2' : ''}" data-k="${i}" style="--c:${c}">${btn(n > 1 ? 'gcount' : 'gstep', `${box}<span class="grow"><span class="tx">${esc(s.t)}</span>${n > 1 ? `<br><span class="s">${S.did(s)} من ${n}</span>` : ''}</span>`, 'open', `${id(g)} data-i="${i}" ${n > 1 ? `aria-label="${esc(s.t)}، ${S.did(s)} من ${n}. تعديل العدد"` : `aria-pressed="${s.done}"`}`)}${wide ? btn('gcrs', 'حوّليها لكورس', 'pill', `${id(g)} data-i="${i}" aria-label="حوّلي لكورس: ${esc(s.t)}"`) : ''}${s.done ? '' : toDay(g, s.t, i) + (n > 1 ? btn('gplus', '<bdi>+1</bdi>', 'pill vio one', `${id(g)} data-i="${i}" aria-label="خلصت مرة من ${esc(s.t)}"`) : '')}</div>`;
+    return `<div class="task${s.done ? ' done' : ''}${wide ? ' wide2' : ''}" data-k="${i}" style="--c:${c}">${btn(n > 1 ? 'gcount' : 'gstep', `${box}<span class="grow"><span class="tx">${esc(s.t)}</span>${n > 1 ? `<br><span class="s">${S.did(s)} من ${n}</span>` : ''}</span>`, 'open', `${id(g)} data-i="${i}" ${n > 1 ? `aria-label="${esc(s.t)}، ${S.did(s)} من ${n}. تعديل العدد"` : `aria-pressed="${s.done}"`}`)}${wide ? btn('gcrs', 'حوّليها لكورس', 'pill', `${id(g)} data-i="${i}" aria-label="حوّلي لكورس: ${esc(s.t)}"`) : ''}${s.done ? '' : (n > 1 ? dated(g, s, i) : toDay(g, s.t, i)) + (n > 1 ? btn('gplus', '<bdi>+1</bdi>', 'pill vio one', `${id(g)} data-i="${i}" aria-label="خلصت مرة من ${esc(s.t)}"`) : '')}</div>`;
   };
   const steps = (g) => `<section class="g box"><div class="row"><h2 class="h">الخطوات</h2>${g.steps.length ? btn('gsteps', 'تعديل', 'link') : ''}</div>${g.steps.length ? `<span class="s">${ofAll(g)}</span><div data-sort="step" ${id(g)}>${g.steps.map((s, i) => stepRow(g, s, i)).join('')}</div>` : `<p class="s">قسّميه لخطوات صغيرة، أو علّميه خالص لما تخلصي.</p>`}<form class="row" data-f="gadd" ${id(g)} style="padding:6px 0 8px;gap:8px"><input name="t" id="gadd" maxlength="200" autocomplete="off" enterkeyhint="done" aria-label="خطوة جديدة" placeholder="اكتبي خطوة وحدة" class="inp"><button class="r vio" aria-label="إضافة الخطوة">${I('plus', 20, 2.2)}</button></form>${g.steps.length ? '' : `<div class="row" style="padding-bottom:8px">${g.fin ? '' : toDay(g, '', -1)}${btn('gdone', g.fin ? 'لسا ما خلص' : 'خلصته', 'pill dark', id(g))}</div>`}</section>`;
   F.gadd = (f, form) => { const t = f.t.value.trim(), g = S.get('goals', form.dataset.id); if (!t) return; change(() => { g.steps.push({ t, done: false }); S.touch(g); }, 'انضافت الخطوة'); const i = document.getElementById('gadd'); if (i) i.focus({ preventScroll: true }); };
@@ -71,6 +73,37 @@
     open(`${top('كم خلصتِ؟')}<p>${esc(s.t)}</p>${stepper(c, `من ${times(n)}`)}<button class="cta" value="ok">حفظ</button>`);
     sheet.firstElementChild.onclick = (e) => { const b = e.target.closest('[data-e]'); if (!b) return; c = Math.max(0, Math.min(n, c + (b.dataset.e === 'more' ? 1 : -1))); sheet.querySelector('.cnt1 b').textContent = c; };
     sheet.on = { ok: () => { if (c !== S.did(s)) change(() => count(g, s, c), `${s.t}: ${c} من ${n}`); } };
+  };
+
+  /* توزيع باليد: كل خطوة لها أيامها على التقويم. الحفظ ينقل المهام الموجودة قبل ما يضيف جديدة */
+  const TINT = ['#6A41EE', '#D93A78', '#C96A0A', '#1F7FC4', '#0F7A52', '#8C4A2F', '#5B6475'];
+  A.ghand = (d) => {
+    const g = S.get('goals', d.id), end = (X.span(g) || {}).b, W = Array.from({ length: 7 }, (_, i) => (i + (S.data.set.week || 6)) % 7);
+    const L = g.steps.map((s, i) => ({ s, i })).filter(({ s }) => !s.done && !S.childOf(g, s.t)).map(({ s, i }, k) => ({ i, t: s.t, n: S.many(s) - S.did(s), c: TINT[k % TINT.length], on: new Set(ahead(g, s.t).map((x) => x.date)), ok: new Set(linked(g, s.t).filter((x) => x.done[x.date]).map((x) => x.date)) }));
+    if (!L.length) return; let a = Math.max(0, L.findIndex((x) => x.i === +d.i)), note = '', ym = ([...L[a].on].sort()[0] || (X.span(g) && X.span(g).a > U.now ? X.span(g).a : U.now)).slice(0, 7);
+    open(`${top('وزّعي بإيدك')}<div class="col" data-box></div><button class="cta" value="ok">حفظ</button>`); const box = sheet.querySelector('[data-box]'), dots = (q) => `<u style="background:${q.c}"></u>`;
+    const draw = () => {
+      const y = +ym.slice(0, 4), m = +ym.slice(5), s = L[a], r = s.n - s.on.size, lead = W.indexOf(C.dow(ym + '-01')), late = end && L.some((q) => [...q.on].some((x) => x > end)), old = box.querySelector('.hsl'), y0 = old ? old.scrollTop : 0;
+      box.innerHTML = `<div><span class="s">1. اختاري الخطوة</span><div class="hsl" role="group" aria-label="الخطوات">${L.map((q, i) => `<button type="button" class="hst" data-e="s" data-v="${i}" aria-pressed="${i === a}">${dots(q)}<span class="grow">${esc(q.t)}</span><span class="s">${q.on.size} من ${q.n}</span></button>`).join('')}</div></div><div><span class="s">2. اضغطي على أيامها</span><div class="row"><b style="font-weight:600">${mname(ym)}</b><div class="arrows"><button type="button" class="r" data-e="mon" data-v="-1" aria-label="الشهر السابق" ${ym <= cur() ? 'disabled' : ''}>${I('prev', 18, 2)}</button><button type="button" class="r" data-e="mon" data-v="1" aria-label="الشهر التالي">${I('next', 18, 2)}</button></div></div><div class="c7 wd" aria-hidden="true">${W.map((x) => `<span>${C.DAYS[x].slice(2)}</span>`).join('')}</div><div class="c7 hd">${lead ? `<span style="grid-column:span ${lead}"></span>` : ''}${Array.from({ length: C.daysIn(y, m) }, (_, i) => { const x = C.make(y, m, i + 1), Q = L.filter((q) => q.on.has(x)), on = s.on.has(x), did = s.ok.has(x); return `<button type="button" data-e="d" data-v="${x}" class="${on ? 'on' : ''}${x === U.now ? ' now' : ''}" aria-pressed="${on}" ${x < U.now || did ? 'disabled' : ''} aria-label="${X.dayTitle(x)}، ${did ? 'خلصت' : Q.map((q) => esc(q.t)).join('، ') || 'فاضي'}">${i + 1}<span class="dz">${did ? I('tick', 11, 3) : Q.slice(0, 4).map(dots).join('')}</span></button>`; }).join('')}</div></div><p class="plan${note || late ? ' low' : ''}" role="status">${note || (r > 0 ? `${esc(s.t)}: باقي ${r === 1 ? 'يوم واحد' : r === 2 ? 'يومين' : r <= 10 ? r + ' أيام' : r + ' يوم'}` : `${esc(s.t)}: كل أيامها جاهزة`) + (late ? '. في أيام بعد موعد الهدف' : '')}</p>`;
+      const n = box.querySelector('.hsl'); n.scrollTop = y0; if (!old) { const p = n.querySelector('[aria-pressed=true]'); n.scrollTop = Math.max(0, p.offsetTop - n.offsetTop - 60); }
+    };
+    box.onclick = (e) => {
+      const b = e.target.closest('[data-e]'); if (!b || b.disabled) return; const k = b.dataset.e, v = b.dataset.v, s = L[a]; note = '';
+      if (k === 's') a = +v; if (k === 'mon') ym = C.addMonths(ym + '-01', +v).slice(0, 7);
+      if (k === 'd') { if (s.on.has(v)) s.on.delete(v); else if (s.n === 1) s.on = new Set([v]); else if (s.on.size >= s.n) note = `اخترتي كل أيام «${esc(s.t)}». شيلي يوم لتضيفي غيره`; else s.on.add(v); }
+      draw(); const f = box.querySelector(`[data-e="${k}"][data-v="${v}"]`); if (f) f.focus({ preventScroll: true });
+    };
+    sheet.on = { ok: () => {
+      let n = 0; L.forEach((q) => { n += q.on.size; });
+      change(() => L.forEach((q) => {
+        const now = ahead(g, q.t), gone = now.filter((x) => !q.on.has(x.date)), had = new Set(now.map((x) => x.date)), add = [...q.on].filter((x) => !had.has(x)).sort();
+        // الفايتة و«في بالي» تنتقل لليوم الجديد بدل ما تتكرر
+        const pool = gone.concat(linked(g, q.t).filter((x) => !x.repeat && !x.done[x.date] && (x.mind || x.date < U.now)));
+        add.forEach((x) => { const t = pool.shift(); if (t) { const i = gone.indexOf(t); if (i >= 0) gone.splice(i, 1); S.toDay(t, x); } else S.addTask({ title: q.t, date: x, gid: g.id, gs: q.t }); });
+        gone.forEach((t) => { t.del = true; S.touch(t); });
+      }), n ? 'توزّعت الخطوات على أيامك' : 'انحفظ');
+    } };
+    draw();
   };
 
   /* كتابة الخطوات: خانة إضافة واحدة، وكل خطوة سطر يفتح لتعديله */
@@ -193,6 +226,6 @@
     const canConv = (g) => !full(g) && !S.isCourse(g) && !g.steps.some((s) => S.childOf(g, s.t));
     const g = get(); if (!g) { U.view = 'goals'; return V.goals(); }
     const up = g.par && S.get('goals', g.par);
-    return `${plain('الهدف', U.gback && U.gback !== 'goal' ? U.gback : 'goals')}<section class="g gtop"><span class="t ${g.color}">${I(g.icon)}</span><span class="grow"><span class="s">${S.isCourse(g) ? 'كورس' : g.month ? 'هدف ' + mname(g.month) : g.year ? 'هدف سنة ' + g.year : 'هدف طويل'}</span><h2>${esc(g.title)}</h2></span><b>${pct(g)}%</b></section>${S.isCourse(g) ? X.course(g) : duration(g) + steps(g)}${up ? btn('goal', `<span class="grow"><span class="s">جزء من هدف</span><br>${esc(up.title)}</span>${I('next', 16, 2)}`, 'g box li', `${id(up)} style="padding-bottom:14px"`) : ''}${extras(g)}${notes(g)}<div class="row" style="padding:0 4px;flex-wrap:wrap;gap:0 12px">${btn('gedit', S.isCourse(g) ? 'تعديل الكورس' : 'تعديل الهدف', 'link', id(g))}${full(g) || S.isCourse(g) || (g.month && g.steps.length < 2) ? '' : btn('gmonth', 'نقل إلى شهر', 'link', id(g))}${full(g) || S.isCourse(g) ? '' : btn('gplan', 'وزّعيه على الأيام', 'link', id(g))}</div>${canConv(g) ? btn('gconv', `<span class="t vi">${I('clock')}</span><span class="grow"><b style="font-weight:600">حوّليه لكورس</b><br><span class="s">بالساعات، وجلساته بتنزل بمهامك</span></span>${I('next', 16, 2)}`, 'g box gift', id(g)) : ''}`;
+    return `${plain('الهدف', U.gback && U.gback !== 'goal' ? U.gback : 'goals')}<section class="g gtop"><span class="t ${g.color}">${I(g.icon)}</span><span class="grow"><span class="s">${S.isCourse(g) ? 'كورس' : g.month ? 'هدف ' + mname(g.month) : g.year ? 'هدف سنة ' + g.year : 'هدف طويل'}</span><h2>${esc(g.title)}</h2></span><b>${pct(g)}%</b></section>${S.isCourse(g) ? X.course(g) : duration(g) + steps(g)}${up ? btn('goal', `<span class="grow"><span class="s">جزء من هدف</span><br>${esc(up.title)}</span>${I('next', 16, 2)}`, 'g box li', `${id(up)} style="padding-bottom:14px"`) : ''}${extras(g)}${notes(g)}<div class="row" style="padding:0 4px;flex-wrap:wrap;gap:0 12px">${btn('gedit', S.isCourse(g) ? 'تعديل الكورس' : 'تعديل الهدف', 'link', id(g))}${full(g) || S.isCourse(g) || (g.month && g.steps.length < 2) ? '' : btn('gmonth', 'نقل إلى شهر', 'link', id(g))}${full(g) || S.isCourse(g) ? '' : btn('gplan', 'وزّعيه على الأيام', 'link', id(g))}${!S.isCourse(g) && g.steps.some((s) => !s.done && !S.childOf(g, s.t)) ? btn('ghand', 'وزّعي بإيدك', 'link', `${id(g)} data-i="-1"`) : ''}</div>${canConv(g) ? btn('gconv', `<span class="t vi">${I('clock')}</span><span class="grow"><b style="font-weight:600">حوّليه لكورس</b><br><span class="s">بالساعات، وجلساته بتنزل بمهامك</span></span>${I('next', 16, 2)}`, 'g box gift', id(g)) : ''}`;
   };
 })();
