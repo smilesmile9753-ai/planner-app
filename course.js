@@ -16,24 +16,28 @@
   /* الإضافة والتعديل */
   X.kinds = (crs) => `<div class="two kinds" role="group" aria-label="نوع الهدف"><button type="button" class="pill" data-x="normal" aria-pressed="${!crs}">هدف عادي</button><button type="button" class="pill" data-x="course" aria-pressed="${crs}">كورس</button></div>`;
   const unit = (name, v, u, max) => `<label class="unit"><input name="${name}" inputmode="${name === 'x' ? 'decimal' : 'numeric'}" maxlength="${max}" autocomplete="off" value="${v}"><span>${u}</span></label>`;
+  // يوم اختارته للهدف من قبل يبقى يوم جلسة، حتى لو كان عطلة
+  const keepDays = (x) => S.tasks().forEach((t) => { if (t.gid === x.id && !t.gs && !t.repeat && !t.mind && !t.important && !t.done[t.date] && t.date >= U.now) x.ex[t.date] = true; });
   X.editCourse = (g, d, t, src) => {
-    const pre = g ? String(Math.round(g.cp / 60 * 100) / 100) : '0';
-    open(`${top(g ? 'تعديل الكورس' : 'هدف جديد')}${g || src ? '' : X.kinds(true)}${field('اسم الكورس', `<input name="title" required maxlength="120" autocomplete="off" placeholder="كورس موشن جرافيك" value="${esc(g ? g.title : t || '')}">`)}<div class="field">مدة الكورس<div class="two">${unit('h', g ? Math.floor(g.cl / 60) : '', 'ساعة', 3)}${unit('m', g ? g.cl % 60 : '', 'دقيقة', 2)}</div></div><div class="two"><div class="field">خلصتِ منه قبل${unit('x', pre, 'ساعة', 5)}</div><div class="field">كل جلسة${unit('p', g ? g.cs : 45, 'دقيقة', 3)}</div></div>${field('من يوم', `<input name="from" type="date" required value="${(g && g.from) || (src && src.from) || U.now}">`)}<p class="plan" data-plan role="status"></p><button class="cta" value="ok">حفظ</button>${g ? '<button type="button" class="link danger" data-x="del">حذف الكورس</button>' : '<p class="s">الأيام بتختاريها من التقويم بعد الحفظ.</p>'}`);
+    // c: كورس له ساعات محفوظة. والهدف العادي يتحوّل وهو في مكانه
+    const conv = !!g && !S.isCourse(g), c = g && g.cl > 0 ? g : null, pre = c ? String(Math.round(g.cp / 60 * 100) / 100) : '0';
+    open(`${top(conv ? 'تحويل إلى كورس' : g ? 'تعديل الكورس' : 'هدف جديد')}${conv ? '<p class="s">ما بينحذف شي. الخطوات والمكافأة والسجل بيضلوا محفوظين.</p>' : ''}${g || src ? '' : X.kinds(true)}${field('اسم الكورس', `<input name="title" required maxlength="120" autocomplete="off" placeholder="كورس موشن جرافيك" value="${esc(g ? g.title : t || '')}">`)}<div class="field">مدة الكورس<div class="two">${unit('h', c ? Math.floor(g.cl / 60) : '', 'ساعة', 3)}${unit('m', c ? g.cl % 60 : '', 'دقيقة', 2)}</div></div><div class="two"><div class="field">خلصتِ منه قبل${unit('x', pre, 'ساعة', 5)}</div><div class="field">كل جلسة${unit('p', c ? g.cs : 45, 'دقيقة', 3)}</div></div>${field('من يوم', `<input name="from" type="date" required value="${(c && g.from) || (conv && g.month && g.month + '-01' > U.now && g.month + '-01') || (src && src.from) || U.now}">`)}<p class="plan" data-plan role="status"></p><button class="cta" value="ok">${conv ? 'حوّليه لكورس' : 'حفظ'}</button>${g && !conv ? '<button type="button" class="link" data-x="back">رجّعيه هدف عادي</button><button type="button" class="link danger" data-x="del">حذف الكورس</button>' : '<p class="s">الأيام بتختاريها من التقويم بعد الحفظ.</p>'}`);
     const f = sheet.firstElementChild.elements;
     const read = () => {
-      const h = num(f.h.value), m = num(f.m.value), x = num(f.x.value), p = num(f.p.value), cl = h * 60 + m, cp = g && f.x.value === pre ? g.cp : Math.round(x * 60), log = g ? S.studied(g) - g.cp : 0;
+      const h = num(f.h.value), m = num(f.m.value), x = num(f.x.value), p = num(f.p.value), cl = h * 60 + m, cp = c && f.x.value === pre ? g.cp : Math.round(x * 60), log = c ? S.studied(g) - g.cp : 0;
       const err = [h, m, x, p].some(isNaN) || !Number.isInteger(cl) || !Number.isInteger(p) ? 'اكتبي أرقام صحيحة بس' : !cl ? 'اكتبي مدة الكورس' : m > 59 ? 'الدقائق لحد 59' : p < 5 || p > 600 ? 'الجلسة من 5 لحد 600 دقيقة' : cp > cl ? 'اللي خلصتيه أكثر من مدة الكورس' : '';
       return { err, v: { cl, cp, cs: p, from: f.from.value || U.now }, left: cl - cp - log };
     };
-    const base = () => (g ? { wk: g.wk, ex: g.ex, clog: g.clog } : { wk: [0, 1, 2, 3, 4, 6], ex: {}, clog: {} });
-    const show = () => { const r = read(), e = sheet.querySelector('[data-plan]'); e.classList.toggle('bad', !!r.err && !!(f.h.value || f.m.value)); e.textContent = r.err || forecast({ ...r.v, ...base(), at: 0 }) + (g ? '' : '. الجمعة عطلة، وبتغيّريها من التقويم'); };
+    const base = () => (c ? { wk: g.wk, ex: g.ex, clog: g.clog } : { wk: [0, 1, 2, 3, 4, 6], ex: {}, clog: {} });
+    const show = () => { const r = read(), e = sheet.querySelector('[data-plan]'); e.classList.toggle('bad', !!r.err && !!(f.h.value || f.m.value)); e.textContent = r.err || forecast({ ...r.v, ...base(), at: 0 }) + (c ? '' : '. الجمعة عطلة، وبتغيّريها من التقويم'); };
     sheet.firstElementChild.addEventListener('input', show); sheet.firstElementChild.addEventListener('focusin', (e) => { if (e.target.closest('.unit')) e.target.select(); });
     sheet.on = {
       stay: { course: () => {} }, normal: () => A.gedit({ ...(d || {}), t: f.title.value }),
       ok: () => {
         const title = f.title.value.trim(), r = read(); if (!title) return false; if (r.err) { show(); sheet.querySelector('[data-plan]').classList.add('bad'); return false; }
-        change(() => { if (g) { Object.assign(g, { title }, r.v); S.touch(g); } else { const x = S.put('goals', { title, month: null, year: null, due: null, fin: false, steps: [], ...r.v, ...base(), ...(src ? { par: src.par, ps: src.ps } : {}) }); if (src) src.done(x); newGoal(x); } }, g ? 'انحفظ التعديل' : 'انضاف الكورس'); U.goalTab = 'month';
+        change(() => { if (conv) { Object.assign(g, { title }, r.v, base(), { off: false, month: null, year: null, due: null }); g.ex = { ...g.ex }; keepDays(g); S.touch(g); newGoal(g); } else if (g) { Object.assign(g, { title }, r.v); S.touch(g); } else { const x = S.put('goals', { title, month: null, year: null, due: null, fin: false, steps: [], ...r.v, ...base(), ...(src ? { par: src.par, ps: src.ps } : {}) }); if (src) { src.done(x); keepDays(x); S.touch(x); } newGoal(x); } }, conv ? 'صار كورس' : g ? 'انحفظ التعديل' : 'انضاف الكورس'); U.goalTab = 'month';
       },
+      back: () => { change(() => { Object.assign(g, { off: true, month: U.now.slice(0, 7), year: null, from: '', due: null }); S.touch(g); }, 'رجع هدف عادي، وساعاته محفوظة'); U.goalTab = 'month'; U.gm = U.now.slice(0, 7); },
       del: () => change(() => { g.del = true; S.touch(g); }, 'انحذف الكورس')
     };
     show();
@@ -83,5 +87,6 @@
       page: () => X.openGoal(id)
     };
   };
+  A.gconv = (d) => X.editCourse(S.get('goals', d.id));
   A.cday = (d) => X.editSession(U.goal, d.d);
 })();
