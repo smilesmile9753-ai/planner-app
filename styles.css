@@ -311,3 +311,6 @@ dialog .inp{background:#F1ECFD;color:var(--ink)}.ed1+.ed1{border-top:1px solid r
 /* نقل إلى شهر */
 .ckb{width:26px;height:26px;border-radius:9px;border:1.5px solid var(--line);display:grid;place-items:center;flex:none;color:transparent}.pk[aria-pressed=true] .ckb{background:var(--vi);border-color:var(--vi);color:#fff}
 .pk.sw{background:#F1ECFD;border-radius:16px;padding:8px 14px}.task .tag{flex:none}
+/* خطوة بهدف السنة: الاسم بسطر، وأزرارها تحته */
+.task.wide2{flex-wrap:wrap;gap:0 8px;padding-bottom:8px}.wide2 .open{flex:1 0 100%}.wide2 .pill:not(.dark){color:var(--vi)}.wide2 .open+.pill{margin-right:38px}
+.go1{width:100%;margin-top:10px}
