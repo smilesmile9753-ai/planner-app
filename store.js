@@ -1,7 +1,7 @@
 /* حفظ البيانات على الجهاز. كل عنصر له معرّف ووقت تعديل، تعتمد عليهما المزامنة */
 (function () {
   const C = window.Core, P = window.Parse, KEY = 'planner.v1';
-  const blank = () => ({ v: 1, tasks: [], habits: [], goals: [], focus: [], dhikr: [], dtext: [], mood: [], set: { hijri: 0, week: 0, am: '10:00', bef: 60 } });
+  const blank = () => ({ v: 1, tasks: [], habits: [], goals: [], focus: [], dhikr: [], dtext: [], mood: [], water: [], set: { hijri: 0, week: 0, am: '10:00', bef: 60 } });
   const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
   const str = (s, n) => String(s == null ? '' : s).slice(0, n);
   const PRAY = Object.keys(C.PRAYERS), COL = ['vi', 'pi', 'am', 'bl'], ICONS = ['walk', 'book', 'chat', 'pen', 'cup', 'star'];
@@ -15,6 +15,13 @@
     if (r.type === 'monthly' && r.day >= 1 && r.day <= 31) return { type: 'monthly', day: Math.floor(r.day) };
     return null;
   }
+  // خانات جديدة تُكتب فقط إذا كانت موجودة، حتى لا يمسحها جهاز ما زال على نسخة أقدم
+  const extra = (g) => ({
+    ...(g.from === '' || isDay(g.from) ? { from: g.from } : {}), ...(typeof g.hab === 'string' ? { hab: str(g.hab, 40) } : {}), ...(typeof g.gift === 'string' ? { gift: str(g.gift, 120) } : {}),
+    ...(g.notes && typeof g.notes === 'object' ? { notes: Object.fromEntries(Object.entries(g.notes).filter(([k, x]) => /^[a-z0-9]{6,24}$/.test(k) && x && isDay(x.d) && x.t).map(([k, x]) => [k, { d: x.d, t: str(x.t, 200) }])) } : {}) });
+  // n كم مرة، وc كم خلص منها. الخطوة العادية بدونهما
+  const step = (s) => { const o = { t: str(s.t, 200), done: !!s.done }; if (Number.isInteger(s.n) && s.n >= 1 && s.n <= 99) { o.n = s.n; if (s.n > 1) { o.c = Number.isInteger(s.c) ? Math.max(0, Math.min(s.n, s.c)) : s.done ? s.n : 0; o.done = o.c >= s.n; } } return o; };
+  const wset = (s) => { const t = Array.isArray(s.wt) ? [...new Set(s.wt.filter((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)))].sort().slice(0, 8) : []; return { ...(Number.isInteger(s.wg) && s.wg >= 300 && s.wg <= 3000 ? { wg: s.wg } : {}), ...(t.length ? { wt: t } : {}), ...(typeof s.wn === 'boolean' ? { wn: s.wn } : {}) }; };
   const map = (o, ok) => { const out = {}; for (const k in o || {}) if (isDay(k) && ok(o[k])) out[k] = o[k]; return out; };
   // يقبل البيانات السليمة فقط، سواء من الجهاز أو من ملف نسخة احتياطية
   function clean(d) {
@@ -29,7 +36,9 @@
       icon: ICONS.includes(h.icon) ? h.icon : 'star', log: map(h.log, (x) => x === 'done' || x === 'rest'), pause: pauses(h.pause), at: +h.at || 0, del: !!h.del }));
     const list = (k, ok, fn) => { b[k] = (Array.isArray(d[k]) ? d[k] : []).filter((x) => x && x.id && ok(x)).map((x) => Object.assign({ id: str(x.id, 40), at: +x.at || 0, del: !!x.del }, fn(x))); };
     const num = (n) => (Number.isInteger(n) && n >= 0 && n < 1e6 ? n : 0);
-    list('goals', (g) => g.title, (g) => ({ title: str(g.title, 120), due: isDay(g.due) ? g.due : null, month: /^\d{4}-(0[1-9]|1[0-2])$/.test(g.month) ? g.month : null, year: !g.month && /^20\d{2}$/.test(g.year) ? String(g.year) : null, fin: !!g.fin, fd: isDay(g.fd) ? g.fd : null, color: COL.includes(g.color) ? g.color : 'vi', icon: ICONS.includes(g.icon) || g.icon === 'goal' ? g.icon : 'goal', steps: (Array.isArray(g.steps) ? g.steps : []).filter((s) => s && s.t).map((s) => ({ t: str(s.t, 200), done: !!s.done })) }));
+    list('goals', (g) => g.title, (g) => ({ title: str(g.title, 120), due: isDay(g.due) ? g.due : null, ...extra(g), month: /^\d{4}-(0[1-9]|1[0-2])$/.test(g.month) ? g.month : null, year: !g.month && /^20\d{2}$/.test(g.year) ? String(g.year) : null, fin: !!g.fin, fd: isDay(g.fd) ? g.fd : null, color: COL.includes(g.color) ? g.color : 'vi', icon: ICONS.includes(g.icon) || g.icon === 'goal' ? g.icon : 'goal', steps: (Array.isArray(g.steps) ? g.steps : []).filter((s) => s && s.t).map(step) }));
+    // يوم الماء: معرّفه تاريخه، وlog كل شربة بالمل، فتنجمع شربات الجهازين
+    list('water', (x) => isDay(x.id), (x) => ({ log: Object.fromEntries(Object.entries(x.log || {}).filter(([k, n]) => /^[a-z0-9]{6,24}$/.test(k) && num(n) > 0 && n <= 2000)) }));
     list('focus', (f) => isDay(f.date) && num(f.min) > 0, (f) => ({ date: f.date, min: num(f.min), label: str(f.label, 80) }));
     // يوم الأذكار: معرّفه تاريخه، فيندمج من الجهازين. log عدد كل ذكر، وt مجموع التسبيح
     list('dhikr', (x) => isDay(x.id), (x) => ({ done: { ...(x.done && x.done.m === true ? { m: true } : {}), ...(x.done && x.done.e === true ? { e: true } : {}) }, log: Object.fromEntries(Object.entries(x.log || {}).filter(([k, n]) => /^[me]\|.{1,40}$/.test(k) && num(n) > 0)), t: num(x.t) }));
@@ -37,7 +46,7 @@
     // tasbih ذكر خاص للتسبيح، dhikr ذكر أضافته، base تعديل على ذكر أصلي (معرّفه b ورقمه)، order الترتيب. skip: محذوف من الصباح m أو المساء e
     const txt = (v) => (typeof v === 'string' && v.trim() ? v.slice(0, 3000) : null), many = (n) => (num(n) > 0 && n <= 1000 ? n : null), off = (o) => ({ ...(o && o.m === true ? { m: true } : {}), ...(o && o.e === true ? { e: true } : {}) }), ids = (L) => (Array.isArray(L) ? L : []).slice(0, 300).map((i) => str(i, 40));
     list('dtext', (x) => (x.kind === 'tasbih' && x.t) || (x.kind === 'dhikr' && txt(x.t)) || (x.kind === 'base' && /^b\d{1,4}$/.test(x.id)) || (x.kind === 'order' && x.id === 'order'), (x) => (x.kind === 'tasbih' ? { kind: x.kind, t: str(x.t, 200) } : x.kind === 'dhikr' ? { kind: x.kind, t: txt(x.t), n: many(x.n) || 1, ref: str(x.ref, 120), skip: off(x.skip) } : x.kind === 'base' ? { kind: x.kind, tm: txt(x.tm), te: txt(x.te), n: many(x.n), skip: off(x.skip) } : { kind: x.kind, m: ids(x.m), e: ids(x.e) }));
-    b.set = { hijri: [-1, 0, 1].includes(s.hijri) ? s.hijri : 0, week: [0, 1, 6].includes(s.week) ? s.week : 0, am: /^(0[6-9]|1[0-2]):00$/.test(s.am) ? s.am : '10:00', bef: [15, 30, 60, 120].includes(s.bef) ? s.bef : 60 };
+    b.set = { hijri: [-1, 0, 1].includes(s.hijri) ? s.hijri : 0, week: [0, 1, 6].includes(s.week) ? s.week : 0, am: /^(0[6-9]|1[0-2]):00$/.test(s.am) ? s.am : '10:00', bef: [15, 30, 60, 120].includes(s.bef) ? s.bef : 60, ...wset(s) };
     return b;
   }
 
@@ -61,6 +70,10 @@
   S.all = (k) => S.data[k].filter((x) => !x.del);
   S.get = (k, i) => S.all(k).find((x) => x.id === i);
   const guess = (t) => (/[أا]?مشي|رياض|ركض|تمر/.test(t) ? 'walk' : /قر[أا]|قراي|كتاب|حفظ|ورد/.test(t) ? 'book' : /[إا]نجليزي|لغة|تعلم/.test(t) ? 'chat' : /كتب|رسم|تصميم|تصاميم/.test(t) ? 'pen' : /شرب|(^|\s)(ال)?مي(\s|$)|ماء/.test(t) ? 'cup' : 'star');
+  S.id = id;
+  // عدد مرات الخطوة، وكم خلص منها، وتغييره
+  S.many = (s) => s.n || 1; S.did = (s) => (s.n > 1 ? s.c || 0 : s.done ? 1 : 0);
+  S.setDid = (s, c) => { const n = S.many(s); c = Math.max(0, Math.min(n, c)); if (n > 1) s.c = c; s.done = c >= n; };
   S.touch = (x) => { x.at = Date.now(); };
   S.tasks = () => S.data.tasks.filter((t) => !t.del);
   S.habits = () => S.data.habits.filter((h) => !h.del);

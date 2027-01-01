@@ -1,6 +1,6 @@
 /* المزامنة بين الأجهزة. البيانات تُشفّر على الجهاز قبل إرسالها، والمال لا يدخل هنا أبداً */
 (function (root) {
-  const LISTS = ['tasks', 'habits', 'goals', 'focus', 'dhikr', 'dtext', 'mood'], MAPS = ['done', 'skip', 'log', 'ord'];
+  const LISTS = ['tasks', 'habits', 'goals', 'focus', 'dhikr', 'dtext', 'mood', 'water'], MAPS = ['done', 'skip', 'log', 'ord', 'notes'];
   const st = (v) => JSON.stringify(v === undefined ? null : v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, y) => { o[y] = x[y]; return o; }, {}) : x));
   const eq = (a, b) => st(a) === st(b);
   const byId = (L) => new Map(L.map((x) => [x.id, x]));
@@ -17,14 +17,22 @@
     if (!b) { if (!/^(\d{4}-\d{2}-\d{2}|b\d{1,4}|order)$/.test(l.id)) return win; b = {}; }
     const pick = (x, y, z, w) => (eq(y, x) ? z : eq(z, x) ? y : w), out = {};
     new Set(Object.keys(l).concat(Object.keys(r))).forEach((k) => {
-      if (MAPS.includes(k)) {
+      // خانة ناقصة من جهاز: نسخته أقدم ولا يعرفها، فنبقيها كما هي في الثاني
+      if (l[k] === undefined || r[k] === undefined) out[k] = l[k] === undefined ? r[k] : l[k];
+      else if (MAPS.includes(k)) {
         const B = b[k] || {}, L = l[k] || {}, R = r[k] || {}, W = win[k] || {}; out[k] = {};
         new Set(Object.keys(L).concat(Object.keys(R))).forEach((d) => { const v = pick(B[d], L[d], R[d], W[d]); if (v !== undefined) out[k][d] = v; });
       } else if (k === 'steps') {
         // نفس الخطوات ولو بترتيب مختلف: الترتيب من جهاز، والإنجاز من الجهازين. رقم التكرار يميّز الأسماء المتشابهة
         const keys = (x) => { const n = {}; return (x.steps || []).map((s) => { n[s.t] = (n[s.t] || 0) + 1; return n[s.t] + '|' + s.t; }); }, kb = keys(b), kl = keys(l), kr = keys(r), set = (k) => st(k.slice().sort());
-        const val = (x, k, i) => x.steps[k.indexOf(i)].done;
-        out.steps = set(kl) === set(kr) && set(kl) === set(kb) ? pick(kb, kl, kr, keys(win)).map((i) => ({ t: i.slice(i.indexOf('|') + 1), done: pick(val(b, kb, i), val(l, kl, i), val(r, kr, i), val(win, keys(win), i)) })) : pick(b.steps, l.steps, r.steps, win.steps);
+        const at = (x, k, i) => x.steps[k.indexOf(i)], did = (s) => (s.n > 1 ? s.c || 0 : s.done ? 1 : 0);
+        // الخطوة المكررة: ما أُنجز على كل جهاز منذ آخر اتفاق ينجمع
+        const one = (i) => {
+          const B = at(b, kb, i), L = at(l, kl, i), R = at(r, kr, i), W = at(win, keys(win), i), o = { t: L.t, done: pick(B.done, L.done, R.done, W.done) };
+          const n = L.n === undefined ? R.n : R.n === undefined ? L.n : pick(B.n, L.n, R.n, W.n); if (n === undefined) return o;
+          o.n = n; if (n > 1) { o.c = L.n === undefined ? did(R) : R.n === undefined ? did(L) : Math.max(0, Math.min(n, did(L) + did(R) - did(B))); o.done = o.c >= n; } return o;
+        };
+        out.steps = set(kl) === set(kr) && set(kl) === set(kb) ? pick(kb, kl, kr, keys(win)).map(one) : pick(b.steps, l.steps, r.steps, win.steps);
       } else out[k] = pick(b[k], l[k], r[k], win[k]);
     });
     out.at = Math.max(l.at, r.at);
@@ -33,10 +41,10 @@
   function merge(base, local, remote) {
     const out = { v: 1, set: {} };
     LISTS.forEach((k) => {
-      const B = byId(base ? base[k] : []), L = byId(local[k]), R = byId(remote[k]);
+      const B = byId((base && base[k]) || []), L = byId(local[k]), R = byId(remote[k]);
       out[k] = [...new Set([...R.keys(), ...L.keys()])].map((i) => item(B.get(i), L.get(i), R.get(i)));
     });
-    Object.keys(remote.set).forEach((k) => { out.set[k] = base && eq(remote.set[k], base.set[k]) ? local.set[k] : remote.set[k]; });
+    new Set(Object.keys(local.set).concat(Object.keys(remote.set))).forEach((k) => { out.set[k] = remote.set[k] === undefined ? local.set[k] : local.set[k] === undefined ? remote.set[k] : base && eq(remote.set[k], base.set[k]) ? local.set[k] : remote.set[k]; });
     return out;
   }
   if (typeof module !== 'undefined') { module.exports = { merge, same }; return; }

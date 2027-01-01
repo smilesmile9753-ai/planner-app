@@ -25,7 +25,9 @@
         if (m !== null) out.push({ k: t.id + '|' + d + '|b', at: at(d, m - bef), t: { 15: 'بعد ربع ساعة', 30: 'بعد نص ساعة', 60: 'بعد ساعة', 120: 'بعد ساعتين' }[bef], b: body });
       });
     }
-    return out.filter((x) => x.at > now).sort((a, b) => a.at - b.at).slice(0, MAXN);
+    const L = out.filter((x) => x.at > now).sort((a, b) => a.at - b.at).slice(0, MAXN);
+    // المواعيد المهمة أولاً، والماء يأخذ ما بقي من العدد فقط
+    return L.concat(App.waterPlan(now, at).slice(0, MAXN - L.length)).sort((a, b) => a.at - b.at);
   };
 
   let st = {}, sub = null, busy = false, again = false, first = true;
@@ -57,6 +59,7 @@
     } catch (e) { st.err = e.code || 'server'; }
     busy = false; if (again) refresh();
   }
+  App.alertsOn = () => can && here();
   App.synced = () => { refresh(); };
   // عند الخروج من الحساب نوقف إشعارات هذا الجهاز
   App.leaving = async () => { try { if (sub) { const e = sub.endpoint; await sub.unsubscribe(); await Y.post('/push', { op: 'off', e }); } } catch (e) { /* الاشتراك الملغى تحذفه الخدمة لحالها */ } sub = null; st = {}; first = true; keep(); };
@@ -79,7 +82,7 @@
     const s = S.data.set, opt = (v, t, c) => `<option value="${v}" ${String(v) === String(c) ? 'selected' : ''}>${t}</option>`, on = can && here(), cfg = Y.state().cfg;
     const phone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
     const why = !cfg ? 'التنبيهات بتحتاج حساب المزامنة. سجّلي أول من قسم «الحساب والمزامنة» تحت.' : !can ? (phone ? 'افتحي مخططي من أيقونته على الشاشة الرئيسية حتى تشتغل الإشعارات. من Safari: مشاركة، ثم «إضافة إلى الشاشة الرئيسية».' : 'هذا المتصفح ما بيدعم الإشعارات.') : '';
-    return `<section class="g box" style="padding-bottom:14px"><div class="row"><h2 class="h">التنبيهات</h2>${on ? '<span class="s">شغّالة على هذا الجهاز</span>' : ''}</div><p class="s">إشعار مكتوب للمهام المعلّمة «موعد مهم» بس.</p>${why ? `<p class="s" style="padding-top:6px">${why}</p>` : `
+    return `<section class="g box" style="padding-bottom:14px"><div class="row"><h2 class="h">التنبيهات</h2>${on ? '<span class="s">شغّالة على هذا الجهاز</span>' : ''}</div><p class="s">إشعار مكتوب للمهام المعلّمة «موعد مهم». والماء إله إعداداته تحت.</p>${why ? `<p class="s" style="padding-top:6px">${why}</p>` : `
 <label class="row set"><span>إشعار الصباح</span><select data-s="am">${[6, 7, 8, 9, 10, 11, 12].map((h) => opt(C.pad(h) + ':00', C.clock(h * 60), s.am)).join('')}</select></label>
 <label class="row set"><span>قبل الموعد</span><select data-s="bef">${[[15, 'ربع ساعة'], [30, 'نص ساعة'], [60, 'ساعة'], [120, 'ساعتين']].map(([v, t]) => opt(v, t, s.bef)).join('')}</select></label>
 <div class="chips" style="padding:10px 0">${on ? btn('altest', 'جرّبي إشعار', 'pill') + btn('aloff', 'إيقاف على هذا الجهاز', 'pill') : btn('alon', 'شغّلي التنبيهات', 'pill dark')}</div><p class="s">اسم الموعد بيتشفّر على جهازك، والخدمة بتعرف وقت الإرسال بس. الاسم بيظهر على شاشة القفل.</p>`}</section>`;
